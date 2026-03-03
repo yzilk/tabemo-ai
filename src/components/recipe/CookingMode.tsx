@@ -108,8 +108,11 @@ export const CookingMode: React.FC<Props> = ({ steps, recipeName, onClose }) => 
         className="absolute top-6 left-6 z-10 w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white transition-colors"
         style={{ background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.12)' }}
       >
-        ✕
       </button>
+      <div className="absolute top-7 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+        <div className="text-white/60 text-[13px] font-serif tracking-wide">{recipeName}</div>
+      </div>
+      
 
       {/* Progress dots */}
       <div className="absolute top-8 left-1/2 -translate-x-1/2 flex gap-2 z-10">

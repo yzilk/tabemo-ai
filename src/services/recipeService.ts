@@ -2,7 +2,7 @@ import type { Recipe, RecipeInput, AdjustmentType, RecipeStep } from '../types';
 import { MOCK_RECIPE, STEP_ADJUST_MOCK } from '../data/mockRecipe';
 import { api } from './api';
 
-const USE_MOCK = true; // Gemini実装後に false に切り替える
+const USE_MOCK = false; // Gemini実装後に false に切り替える
 const MOCK_DELAY = 1800;
 
 function sleep(ms: number) {
