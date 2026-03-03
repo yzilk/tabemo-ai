@@ -1,7 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
-import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 import * as path from 'path';
@@ -10,12 +10,6 @@ export class CdkStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    // Secrets Manager に Gemini API キーを格納
-    const geminiSecret = new secretsmanager.Secret(this, 'GeminiApiKey', {
-      secretName: 'tabemo/gemini-api-key',
-      description: 'Gemini API Key for AIタベモ',
-    });
-
     // Lambda関数
     const recipeHandler = new NodejsFunction(this, 'RecipeHandler', {
       runtime: lambda.Runtime.NODEJS_20_X,
@@ -23,13 +17,14 @@ export class CdkStack extends cdk.Stack {
       handler: 'handler',
       timeout: cdk.Duration.seconds(30),
       memorySize: 256,
-      environment: {
-        GEMINI_SECRET_ARN: geminiSecret.secretArn,
-      },
     });
 
-    // LambdaにSecretsManagerの読み取り権限を付与
-    geminiSecret.grantRead(recipeHandler);
+    // LambdaにBedrock呼び出し権限を付与
+    recipeHandler.addToRolePolicy(new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: ['bedrock:InvokeModel'],
+      resources: ['arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0'],
+    }));
 
     // API Gateway
     const api = new apigateway.RestApi(this, 'TabemoApi', {
@@ -50,7 +45,6 @@ export class CdkStack extends cdk.Stack {
     recipe.addResource('adjust-step').addMethod('POST', integration);
     recipe.addResource('suggest-ingredients').addMethod('POST', integration);
 
-    // API GatewayのURLを出力
     new cdk.CfnOutput(this, 'ApiUrl', {
       value: api.url,
       description: 'API Gateway URL',

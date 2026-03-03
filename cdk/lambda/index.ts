@@ -1,16 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
-import { SecretsManagerClient, GetSecretValueCommand } from '@aws-sdk/client-secrets-manager';
+import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 
-const secretsClient = new SecretsManagerClient({ region: process.env.AWS_REGION });
-
-async function getGeminiApiKey(): Promise<string> {
-  const command = new GetSecretValueCommand({
-    SecretId: process.env.GEMINI_SECRET_ARN!,
-  });
-  const response = await secretsClient.send(command);
-  const secret = JSON.parse(response.SecretString!);
-  return secret.apiKey;
-}
+const bedrockClient = new BedrockRuntimeClient({ region: 'us-east-1' });
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,32 +17,26 @@ function response(statusCode: number, body: unknown): APIGatewayProxyResult {
   };
 }
 
-// ── Gemini API呼び出し ────────────────────────
-async function callGemini(apiKey: string, prompt: string): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 2048,
-        },
-      }),
-    }
-  );
+async function callClaude(prompt: string): Promise<string> {
+  const command = new InvokeModelCommand({
+    modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
+    contentType: 'application/json',
+    accept: 'application/json',
+    body: JSON.stringify({
+      anthropic_version: 'bedrock-2023-05-31',
+      max_tokens: 2048,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
 
-  if (!res.ok) throw new Error(`Gemini API error: ${res.status}`);
-  const data = await res.json() as { candidates: { content: { parts: { text: string }[] } }[] };
-  return data.candidates[0].content.parts[0].text;
+  const result = await bedrockClient.send(command);
+  const body = JSON.parse(new TextDecoder().decode(result.body));
+  return body.content[0].text;
 }
 
 // ── プロンプト定義 ────────────────────────────
 function buildGeneratePrompt(input: any): string {
-  return `
-あなたはプロの料理家AIです。以下の条件でレシピを1つ考えてください。
+  return `あなたはプロの料理家AIです。以下の条件でレシピを1つ考えてください。
 
 条件：
 - リクエスト：${input.query || 'おまかせ'}
@@ -87,8 +72,7 @@ function buildGeneratePrompt(input: any): string {
   },
   "aiComment": "AIからのひとこと（80文字以内）",
   "createdAt": "${new Date().toISOString()}"
-}
-`;
+}`;
 }
 
 function buildAdjustPrompt(recipe: any, type: string): string {
@@ -98,25 +82,21 @@ function buildAdjustPrompt(recipe: any, type: string): string {
     heartier: 'もっとがっつりに',
     faster: '時短バージョンに',
   };
-  return `
-以下のレシピを「${typeMap[type] || type}」アレンジしてください。
+  return `以下のレシピを「${typeMap[type] || type}」アレンジしてください。
 同じJSON形式で回答してください。説明文は不要です。
 
 元のレシピ：
-${JSON.stringify(recipe, null, 2)}
-`;
+${JSON.stringify(recipe, null, 2)}`;
 }
 
 function buildAdjustIngredientsPrompt(recipe: any): string {
-  return `
-以下のレシピの食材リストが変更されました。
+  return `以下のレシピの食材リストが変更されました。
 手順と栄養情報を最小限の変更で更新してください。
 レシピの全体的なコンセプトは維持してください。
 同じJSON形式で回答してください。説明文は不要です。
 
 変更後のレシピ：
-${JSON.stringify(recipe, null, 2)}
-`;
+${JSON.stringify(recipe, null, 2)}`;
 }
 
 function buildAdjustStepPrompt(step: any, type: string): string {
@@ -135,46 +115,40 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
   try {
     const path = event.path;
     const body = event.body ? JSON.parse(event.body) : {};
-    const apiKey = await getGeminiApiKey();
 
-    // /recipe/generate
     if (path.endsWith('/generate')) {
       const prompt = buildGeneratePrompt(body.input);
-      const text = await callGemini(apiKey, prompt);
+      const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const recipe = JSON.parse(clean);
       return response(200, recipe);
     }
 
-    // /recipe/adjust
     if (path.endsWith('/adjust')) {
       const prompt = buildAdjustPrompt(body.recipe, body.type);
-      const text = await callGemini(apiKey, prompt);
+      const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const recipe = JSON.parse(clean);
       return response(200, recipe);
     }
 
-    // /recipe/adjust-ingredients
     if (path.endsWith('/adjust-ingredients')) {
       const prompt = buildAdjustIngredientsPrompt(body.recipe);
-      const text = await callGemini(apiKey, prompt);
+      const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const recipe = JSON.parse(clean);
       return response(200, recipe);
     }
 
-    // /recipe/adjust-step
     if (path.endsWith('/adjust-step')) {
       const prompt = buildAdjustStepPrompt(body.step, body.type);
-      const text = await callGemini(apiKey, prompt);
+      const text = await callClaude(prompt);
       return response(200, { content: text.trim() });
     }
 
-    // /recipe/suggest-ingredients
     if (path.endsWith('/suggest-ingredients')) {
       const prompt = buildSuggestIngredientsPrompt(body.ingredientName);
-      const text = await callGemini(apiKey, prompt);
+      const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const suggestions = JSON.parse(clean);
       return response(200, { suggestions });
