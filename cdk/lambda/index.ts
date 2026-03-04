@@ -1,7 +1,13 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 const bedrockClient = new BedrockRuntimeClient({ region: 'us-east-1' });
+const dynamoClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+
+const USAGE_TABLE = process.env.USAGE_TABLE_NAME!;
+const FREE_LIMIT = parseInt(process.env.FREE_LIMIT ?? '3');
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -17,6 +23,40 @@ function response(statusCode: number, body: unknown): APIGatewayProxyResult {
   };
 }
 
+// ── IPアドレス取得 ────────────────────────────
+function getIp(event: APIGatewayProxyEvent): string {
+  return event.requestContext?.identity?.sourceIp ?? 'unknown';
+}
+
+// ── 利用回数チェック＆インクリメント ──────────
+async function checkAndIncrementUsage(ip: string): Promise<{ allowed: boolean; count: number; remaining: number }> {
+  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  const pk = `ip#${ip}#${today}`;
+
+  // 翌日0時のUnixタイムスタンプ（TTL）
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  const ttl = Math.floor(tomorrow.getTime() / 1000);
+
+  // アトミックにカウントアップ
+  const result = await dynamoClient.send(new UpdateCommand({
+    TableName: USAGE_TABLE,
+    Key: { pk },
+    UpdateExpression: 'SET #count = if_not_exists(#count, :zero) + :one, #ttl = :ttl',
+    ExpressionAttributeNames: { '#count': 'count', '#ttl': 'ttl' },
+    ExpressionAttributeValues: { ':zero': 0, ':one': 1, ':ttl': ttl },
+    ReturnValues: 'ALL_NEW',
+  }));
+
+  const count = result.Attributes?.count ?? 1;
+  const allowed = count <= FREE_LIMIT;
+  const remaining = Math.max(0, FREE_LIMIT - count);
+
+  return { allowed, count, remaining };
+}
+
+// ── Bedrock呼び出し ───────────────────────────
 async function callClaude(prompt: string): Promise<string> {
   const command = new InvokeModelCommand({
     modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
@@ -115,13 +155,24 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
   try {
     const path = event.path;
     const body = event.body ? JSON.parse(event.body) : {};
+    const ip = getIp(event);
 
+    // 利用回数制限チェック（generateのみ）
     if (path.endsWith('/generate')) {
+      const usage = await checkAndIncrementUsage(ip);
+      if (!usage.allowed) {
+        return response(429, {
+          error: 'LIMIT_EXCEEDED',
+          message: '本日の無料利用回数（3回）を超えました。明日またご利用ください。',
+          remaining: 0,
+        });
+      }
+
       const prompt = buildGeneratePrompt(body.input);
       const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const recipe = JSON.parse(clean);
-      return response(200, recipe);
+      return response(200, { ...recipe, remaining: usage.remaining });
     }
 
     if (path.endsWith('/adjust')) {
