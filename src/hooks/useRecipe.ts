@@ -1,5 +1,5 @@
-import { useReducer, useCallback } from 'react';
-import type { RecipeState, RecipeInput, AdjustmentType } from '../types';
+import { useReducer, useCallback, useEffect } from 'react';
+import type { RecipeState, RecipeInput, AdjustmentType, Recipe  } from '../types';
 import { generateRecipe, adjustRecipe, adjustStep, suggestIngredientAlternatives, adjustRecipeByIngredients } from '../services/recipeService';
 
 const DEFAULT_INPUT: RecipeInput = {
@@ -12,13 +12,24 @@ const DEFAULT_INPUT: RecipeInput = {
   excludeIngredients: [],
 };
 
+const STORAGE_KEY = 'tabemo-saved-recipes';
+
+function loadSavedRecipes() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 const initialState: RecipeState = {
   input: DEFAULT_INPUT,
   recipe: null,
   status: 'idle',
   error: null,
   stepAdjustments: {},
-  savedRecipes: [],
+  savedRecipes: loadSavedRecipes(),
   ingredientSuggestions: {},
   ingredientEdited: false,
 };
@@ -37,7 +48,9 @@ type Action =
   | { type: 'INGREDIENT_SUGGEST_CLEAR'; ingredientId: string }
   | { type: 'INGREDIENT_EDITED_RESET' }
   | { type: 'SAVE_RECIPE' }
-  | { type: 'RESET' };
+  | { type: 'UNSAVE_RECIPE'; recipeId: string }
+  | { type: 'RESET' }
+  | { type: 'LOAD_RECIPE'; payload: Recipe };
 
 function reducer(state: RecipeState, action: Action): RecipeState {
   switch (action.type) {
@@ -127,8 +140,19 @@ function reducer(state: RecipeState, action: Action): RecipeState {
         ...state,
         savedRecipes: [state.recipe, ...state.savedRecipes.filter((r) => r.id !== state.recipe!.id)],
       };
+
+    case 'UNSAVE_RECIPE':
+      return {
+        ...state,
+        savedRecipes: state.savedRecipes.filter((r) => r.id !== action.recipeId),
+      };
+
     case 'RESET':
       return { ...initialState };
+
+    case 'LOAD_RECIPE':
+      return { ...state, status: 'success', recipe: action.payload, stepAdjustments: {}, ingredientSuggestions: {}, ingredientEdited: false };
+
     default:
       return state;
   }
@@ -136,6 +160,15 @@ function reducer(state: RecipeState, action: Action): RecipeState {
 
 export function useRecipe() {
   const [state, dispatch] = useReducer(reducer, initialState);
+
+  // savedRecipesが変わるたびにlocalStorageに保存
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedRecipes));
+    } catch (e) {
+      console.error('localStorage save error:', e);
+    }
+  }, [state.savedRecipes]);
 
   const setInput = useCallback((payload: Partial<RecipeInput>) => {
     dispatch({ type: 'SET_INPUT', payload });
@@ -213,11 +246,14 @@ export function useRecipe() {
   }, [state.ingredientSuggestions]);
 
   const saveRecipe = useCallback(() => dispatch({ type: 'SAVE_RECIPE' }), []);
+  const unsaveRecipe = useCallback((recipeId: string) => dispatch({ type: 'UNSAVE_RECIPE', recipeId }), []);
   const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
-
+  const loadRecipe = useCallback((recipe: Recipe) => {
+    dispatch({ type: 'LOAD_RECIPE', payload: recipe });
+  }, []);
   return {
     state, setInput, generate, adjust, adjustByIngredients, adjustStepAction,
     deleteIngredient, replaceIngredient, suggestAlternatives,
-    saveRecipe, reset,
+    saveRecipe, unsaveRecipe, loadRecipe, reset,
   };
 }

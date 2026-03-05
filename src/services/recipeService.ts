@@ -15,7 +15,19 @@ export async function generateRecipe(input: RecipeInput): Promise<Recipe> {
     await sleep(MOCK_DELAY);
     return { ...MOCK_RECIPE, id: `recipe-${Date.now()}`, createdAt: new Date() };
   }
-  return api.post<Recipe>('/recipe/generate', { input });
+
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/recipe/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input }),
+  });
+
+  if (res.status === 429) {
+    throw new Error('LIMIT_EXCEEDED');
+  }
+
+  if (!res.ok) throw new Error(`API Error ${res.status}`);
+  return res.json();
 }
 
 // ── Adjust（ワンクリック） ────────────────────

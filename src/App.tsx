@@ -12,15 +12,15 @@ export default function App() {
   const {
     state, setInput, generate, adjust, adjustByIngredients, adjustStepAction,
     deleteIngredient, replaceIngredient, suggestAlternatives,
-    saveRecipe,
+    saveRecipe, unsaveRecipe, loadRecipe,
   } = useRecipe();
 
   const { input, recipe, status, error, stepAdjustments, savedRecipes, ingredientSuggestions, ingredientEdited } = state;
   const savedIds = savedRecipes.map((r) => r.id);
 
   const handleSelectRecipe = (selected: Recipe) => {
-    // TODO: お気に入りからレシピを表示
-    console.log('selected', selected);
+    loadRecipe(selected);
+    setSidebarOpen(false);
   };
 
   const renderResult = () => {
@@ -55,6 +55,7 @@ export default function App() {
         savedRecipes={savedRecipes}
         onClose={() => setSidebarOpen(false)}
         onSelectRecipe={handleSelectRecipe}
+        onUnsaveRecipe={unsaveRecipe}
       />
       <Header
         savedCount={savedRecipes.length}
