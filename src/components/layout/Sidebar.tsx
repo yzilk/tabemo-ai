@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Recipe } from '../../types';
+import { Link } from 'react-router-dom';
 
 interface Props {
   isOpen: boolean;
@@ -16,7 +17,7 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
     )}
 
     <div className={`fixed top-0 left-0 z-50 h-full w-[300px] bg-[#fff9f4] border-r border-[#e8c4a0]/40 shadow-xl transition-transform duration-300 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-      
+
       <div className="flex items-center justify-between px-6 h-[60px] border-b border-[#e8c4a0]/40">
         <div className="font-serif text-[18px] text-[#d4845a]">AI<span className="text-[#2d2016]">タベモ</span></div>
         <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-[#8a6a50]/50 hover:text-[#d4845a] hover:bg-[#f4e8dc] transition-all">✕</button>
@@ -80,9 +81,17 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
           </div>
         )}
       </div>
-
+      {/* Footer */}
       <div className="p-4 border-t border-[#e8c4a0]/40">
-        <p className="text-[10px] text-[#8a6a50]/40 font-mono text-center">AIタベモ v0.1.0</p>
+        <p className="text-[10px] text-[#8a6a50]/40 font-mono text-center mb-2">AIタベモ v0.1.0 by Bbitbear</p>
+        <div className="flex justify-center gap-4">
+          <Link to="/privacy" className="text-[10px] font-mono text-[#8a6a50]/40 hover:text-[#d4845a] transition-colors">
+            プライバシーポリシー
+          </Link>
+          <Link to="/specified-commercial" className="text-[10px] font-mono text-[#8a6a50]/40 hover:text-[#d4845a] transition-colors">
+            特定商取引法
+          </Link>
+        </div>
       </div>
     </div>
   </>
