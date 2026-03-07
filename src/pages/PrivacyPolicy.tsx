@@ -33,7 +33,7 @@ export const PrivacyPolicy: React.FC = () => (
         },
         {
           title: '7. お問い合わせ',
-          content: 'プライバシーポリシーに関するお問い合わせは、下記メールアドレスまでご連絡ください。\nメール：[メールアドレス]',
+          content: 'プライバシーポリシーに関するお問い合わせは、下記メールアドレスまでご連絡ください。\nメール：yuzzzn@gmail.com',
         },
         {
           title: '8. 改定',

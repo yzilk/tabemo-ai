@@ -1,20 +1,26 @@
 import { useState } from 'react';
 import { useRecipe } from './hooks/useRecipe';
 import { useAuth } from './hooks/useAuth';
+import { useWeeklyPlan } from './hooks/useWeeklyPlan';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
+import { NavBar, type AppMode } from './components/layout/NavBar';
 import { AuthModal } from './components/auth/AuthModal';
 import { InputPanel } from './components/input/InputPanel';
 import { ResultPanel } from './components/recipe/ResultPanel';
+import { WeeklyInputPanel } from './components/weekly/WeeklyInputPanel';
+import { WeeklyPlan } from './components/weekly/WeeklyPlan';
 import { EmptyState, LoadingState, ErrorState } from './components/ui/States';
 import type { Recipe } from './types';
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [appMode, setAppMode] = useState<AppMode>('recipe');
 
   const { user, status: authStatus, signUp, confirm, signIn, signOut } = useAuth();
-
+  const { plans, loading: weeklyLoading, generated: weeklyGenerated, generate: generateWeekly, updateAte } = useWeeklyPlan();
+  
   const {
     state, setInput, generate, adjust, adjustByIngredients, adjustStepAction,
     deleteIngredient, replaceIngredient, suggestAlternatives,
@@ -27,6 +33,7 @@ export default function App() {
   const handleSelectRecipe = (selected: Recipe) => {
     loadRecipe(selected);
     setSidebarOpen(false);
+    setAppMode('recipe');
   };
 
   const renderResult = () => {
@@ -86,16 +93,39 @@ export default function App() {
         onAuthOpen={() => setAuthOpen(true)}
         onSignOut={signOut}
       />
+
+      <NavBar mode={appMode} onChange={setAppMode} />
+
       <main className="flex flex-col md:grid md:grid-cols-[400px_1fr] min-h-[calc(100vh-60px)]">
-        <InputPanel
-          input={input}
-          loading={status === 'loading'}
-          onInputChange={setInput}
-          onGenerate={generate}
-        />
-        <div className="flex flex-col">
-          {renderResult()}
-        </div>
+        {appMode === 'recipe' ? (
+          <>
+            <InputPanel
+              input={input}
+              loading={status === 'loading'}
+              onInputChange={setInput}
+              onGenerate={generate}
+            />
+            <div className="flex flex-col">
+              {renderResult()}
+            </div>
+          </>
+        ) : (
+          <>
+            <WeeklyInputPanel
+              loading={weeklyLoading}
+              onGenerate={generateWeekly}
+            />
+            <div className="flex flex-col overflow-y-auto">
+              <WeeklyPlan
+                 plans={plans}
+  loading={weeklyLoading}
+  generated={weeklyGenerated}
+  onGenerate={generateWeekly}
+  onUpdateAte={updateAte}
+              />
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

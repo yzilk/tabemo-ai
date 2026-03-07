@@ -10,10 +10,10 @@ export const SpecifiedCommercial: React.FC = () => (
         <tbody>
           {[
             { label: '販売業者', value: 'Bbitbear' },
-            { label: '代表者', value: '[氏名]' },
+            { label: '代表者', value: 'YugoNoji' },
             { label: '所在地', value: '請求があった場合、遅滞なく開示します' },
             { label: '電話番号', value: '請求があった場合、遅滞なく開示します' },
-            { label: 'メールアドレス', value: '[メールアドレス]' },
+            { label: 'メールアドレス', value: 'yuzzzn@gmail.com' },
             { label: 'サービス名', value: 'tabemo' },
             { label: 'サービスURL', value: 'https://tabemo.com' },
             { label: '販売価格', value: 'プレミアムプラン：月額[価格]円（税込）' },
