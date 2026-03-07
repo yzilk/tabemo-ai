@@ -3,6 +3,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as cognito from 'aws-cdk-lib/aws-cognito';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 import * as path from 'path';
@@ -11,16 +12,42 @@ export class CdkStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    // DynamoDB テーブル
+    // ── Cognito ───────────────────────────────
+    const userPool = new cognito.UserPool(this, 'TabemoUserPool', {
+      userPoolName: 'tabemo-users',
+      selfSignUpEnabled: true,
+      signInAliases: { email: true },
+      autoVerify: { email: true },
+      passwordPolicy: {
+        minLength: 8,
+        requireLowercase: true,
+        requireUppercase: false,
+        requireDigits: true,
+        requireSymbols: false,
+      },
+      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
+    const userPoolClient = new cognito.UserPoolClient(this, 'TabemoUserPoolClient', {
+      userPool,
+      authFlows: {
+        userPassword: true,
+        userSrp: true,
+      },
+      generateSecret: false,
+    });
+
+    // ── DynamoDB ──────────────────────────────
     const usageTable = new dynamodb.Table(this, 'UsageTable', {
       tableName: 'tabemo-usage',
       partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-      timeToLiveAttribute: 'ttl', // 翌日自動削除
+      timeToLiveAttribute: 'ttl',
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
-    // Lambda関数
+    // ── Lambda ────────────────────────────────
     const recipeHandler = new NodejsFunction(this, 'RecipeHandler', {
       runtime: lambda.Runtime.NODEJS_20_X,
       entry: path.join(__dirname, '../lambda/index.ts'),
@@ -30,20 +57,19 @@ export class CdkStack extends cdk.Stack {
       environment: {
         USAGE_TABLE_NAME: usageTable.tableName,
         FREE_LIMIT: '3',
+        USER_POOL_ID: userPool.userPoolId,
       },
     });
 
-    // LambdaにBedrock権限
     recipeHandler.addToRolePolicy(new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['bedrock:InvokeModel'],
       resources: ['arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0'],
     }));
 
-    // LambdaにDynamoDB権限
     usageTable.grantReadWriteData(recipeHandler);
 
-    // API Gateway
+    // ── API Gateway ───────────────────────────
     const api = new apigateway.RestApi(this, 'TabemoApi', {
       restApiName: 'tabemo-api',
       deployOptions: {
@@ -53,7 +79,7 @@ export class CdkStack extends cdk.Stack {
       defaultCorsPreflightOptions: {
         allowOrigins: apigateway.Cors.ALL_ORIGINS,
         allowMethods: apigateway.Cors.ALL_METHODS,
-        allowHeaders: ['Content-Type'],
+        allowHeaders: ['Content-Type', 'Authorization'],
       },
     });
 
@@ -66,9 +92,20 @@ export class CdkStack extends cdk.Stack {
     recipe.addResource('adjust-step').addMethod('POST', integration);
     recipe.addResource('suggest-ingredients').addMethod('POST', integration);
 
+    // ── Outputs ───────────────────────────────
     new cdk.CfnOutput(this, 'ApiUrl', {
       value: api.url,
       description: 'API Gateway URL',
+    });
+
+    new cdk.CfnOutput(this, 'UserPoolId', {
+      value: userPool.userPoolId,
+      description: 'Cognito User Pool ID',
+    });
+
+    new cdk.CfnOutput(this, 'UserPoolClientId', {
+      value: userPoolClient.userPoolClientId,
+      description: 'Cognito User Pool Client ID',
     });
   }
 }
