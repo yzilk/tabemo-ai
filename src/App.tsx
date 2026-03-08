@@ -20,7 +20,7 @@ export default function App() {
 
   const { user, status: authStatus, signUp, confirm, signIn, signOut } = useAuth();
   const { plans, loading: weeklyLoading, generated: weeklyGenerated, generate: generateWeekly, updateAte } = useWeeklyPlan();
-  
+
   const {
     state, setInput, generate, adjust, adjustByIngredients, adjustStepAction,
     deleteIngredient, replaceIngredient, suggestAlternatives,
@@ -120,7 +120,6 @@ export default function App() {
                  plans={plans}
   loading={weeklyLoading}
   generated={weeklyGenerated}
-  onGenerate={generateWeekly}
   onUpdateAte={updateAte}
               />
             </div>

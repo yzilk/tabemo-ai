@@ -8,7 +8,6 @@ interface Props {
   plans: DayPlan[];
   loading: boolean;
   generated: boolean;
-  onGenerate: () => void;
   onUpdateAte: (dayIndex: number, meal: 'breakfast' | 'lunch' | 'dinner', value: string) => void;
 }
 
@@ -67,7 +66,7 @@ const MealCell: React.FC<MealCellProps> = ({ label, mealKey, plan, onUpdateAte, 
   );
 };
 
-export const WeeklyPlan: React.FC<Props> = ({ plans, loading, generated, onGenerate, onUpdateAte }) => (
+export const WeeklyPlan: React.FC<Props> = ({ plans, loading, generated, onUpdateAte }) => (
   <div className="flex flex-col gap-4 p-6 md:p-10">
     <div className="flex items-center justify-between mb-2">
       <div>
