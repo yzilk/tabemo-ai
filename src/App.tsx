@@ -12,6 +12,7 @@ import { WeeklyInputPanel } from './components/weekly/WeeklyInputPanel';
 import { WeeklyPlan } from './components/weekly/WeeklyPlan';
 import { EmptyState, LoadingState, ErrorState } from './components/ui/States';
 import type { Recipe } from './types';
+import { PremiumModal } from './components/premium/PremiumModal';
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -35,7 +36,7 @@ export default function App() {
     setSidebarOpen(false);
     setAppMode('recipe');
   };
-
+const [premiumOpen, setPremiumOpen] = useState(false);
   const renderResult = () => {
     if (status === 'loading' && !recipe) return <LoadingState />;
     if (status === 'error' && error) return <ErrorState message={error} onRetry={generate} />;
@@ -79,6 +80,15 @@ export default function App() {
           onConfirm={confirm}
         />
       )}
+      {premiumOpen && (
+  <PremiumModal
+    onClose={() => setPremiumOpen(false)}
+    onUpgrade={() => {
+      // TODO: Stripe連携
+      setPremiumOpen(false);
+    }}
+  />
+)}
       <Sidebar
         isOpen={sidebarOpen}
         savedRecipes={savedRecipes}
@@ -87,12 +97,13 @@ export default function App() {
         onUnsaveRecipe={unsaveRecipe}
       />
       <Header
-        savedCount={savedRecipes.length}
-        user={user}
-        onMenuOpen={() => setSidebarOpen(true)}
-        onAuthOpen={() => setAuthOpen(true)}
-        onSignOut={signOut}
-      />
+  savedCount={savedRecipes.length}
+  user={user}
+  onMenuOpen={() => setSidebarOpen(true)}
+  onAuthOpen={() => setAuthOpen(true)}
+  onSignOut={signOut}
+  onPremiumOpen={() => setPremiumOpen(true)} // ← 追加
+/>
 
       <NavBar mode={appMode} onChange={setAppMode} />
 

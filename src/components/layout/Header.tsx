@@ -9,9 +9,10 @@ interface Props {
   onMenuOpen: () => void;
   onAuthOpen: () => void;
   onSignOut: () => void;
+  onPremiumOpen: () => void;
 }
 
-export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut }) => (
+export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut, onPremiumOpen }) => (
   <header className="sticky top-0 z-30 flex items-center justify-between px-6 h-[60px] bg-[#fdf8f3]/90 backdrop-blur-md border-b border-[#e8c4a0]/40">
     <div className="flex items-center gap-3">
       <button
@@ -32,7 +33,12 @@ export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOp
           {savedCount}件
         </div>
       )}
-
+      <button
+        onClick={onPremiumOpen}
+        className="px-4 py-1.5 rounded-xl text-[12px] font-mono border border-[#e8c4a0]/60 text-[#d4845a] hover:bg-[#f4e8dc] transition-all"
+      >
+        👑 プレミアム
+      </button>
       {user ? (
         <div className="flex items-center gap-2">
           <div className="text-[11px] font-mono text-[#8a6a50]/60 hidden md:block">{user.email}</div>
