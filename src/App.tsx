@@ -36,7 +36,7 @@ export default function App() {
     setSidebarOpen(false);
     setAppMode('recipe');
   };
-const [premiumOpen, setPremiumOpen] = useState(false);
+  const [premiumOpen, setPremiumOpen] = useState(false);
   const renderResult = () => {
     if (status === 'loading' && !recipe) return <LoadingState />;
     if (status === 'error' && error) return <ErrorState message={error} onRetry={generate} />;
@@ -81,29 +81,30 @@ const [premiumOpen, setPremiumOpen] = useState(false);
         />
       )}
       {premiumOpen && (
-  <PremiumModal
-    onClose={() => setPremiumOpen(false)}
-    onUpgrade={() => {
-      // TODO: Stripe連携
-      setPremiumOpen(false);
-    }}
-  />
-)}
+        <PremiumModal
+          onClose={() => setPremiumOpen(false)}
+          onUpgrade={() => {
+            // TODO: Stripe連携
+            setPremiumOpen(false);
+          }}
+        />
+      )}
       <Sidebar
         isOpen={sidebarOpen}
         savedRecipes={savedRecipes}
         onClose={() => setSidebarOpen(false)}
         onSelectRecipe={handleSelectRecipe}
         onUnsaveRecipe={unsaveRecipe}
+        onModeChange={setAppMode}
       />
       <Header
-  savedCount={savedRecipes.length}
-  user={user}
-  onMenuOpen={() => setSidebarOpen(true)}
-  onAuthOpen={() => setAuthOpen(true)}
-  onSignOut={signOut}
-  onPremiumOpen={() => setPremiumOpen(true)} // ← 追加
-/>
+        savedCount={savedRecipes.length}
+        user={user}
+        onMenuOpen={() => setSidebarOpen(true)}
+        onAuthOpen={() => setAuthOpen(true)}
+        onSignOut={signOut}
+        onPremiumOpen={() => setPremiumOpen(true)} // ← 追加
+      />
 
       <NavBar mode={appMode} onChange={setAppMode} />
 
@@ -128,10 +129,10 @@ const [premiumOpen, setPremiumOpen] = useState(false);
             />
             <div className="flex flex-col overflow-y-auto">
               <WeeklyPlan
-                 plans={plans}
-  loading={weeklyLoading}
-  generated={weeklyGenerated}
-  onUpdateAte={updateAte}
+                plans={plans}
+                loading={weeklyLoading}
+                generated={weeklyGenerated}
+                onUpdateAte={updateAte}
               />
             </div>
           </>

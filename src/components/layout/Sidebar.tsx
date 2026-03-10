@@ -8,9 +8,10 @@ interface Props {
   onClose: () => void;
   onSelectRecipe: (recipe: Recipe) => void;
   onUnsaveRecipe: (recipeId: string) => void;
+  onModeChange: (mode: 'recipe' | 'weekly') => void;
 }
 
-export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSelectRecipe, onUnsaveRecipe }) => (
+export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSelectRecipe, onUnsaveRecipe, onModeChange }) => (
   <>
     {isOpen && (
       <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
@@ -25,12 +26,16 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
 
       <nav className="flex flex-col gap-1 p-4 border-b border-[#e8c4a0]/40">
         {[
-          { icon: '🍽️', label: 'レシピ生成' },
-          { icon: '📅', label: '週間献立' },
+          { icon: '🍽️', label: 'レシピ生成', mode: 'recipe' as const },
+          { icon: '📅', label: '週間献立', mode: 'weekly' as const },
           // { icon: '🛒', label: '買い物リスト' },
           // { icon: '⚙️', label: '設定' },
-        ].map(({ icon, label }) => (
-          <button key={label} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] text-[#5a3e2b]/70 hover:bg-[#f4e8dc] hover:text-[#d4845a] transition-all text-left font-mono">
+        ].map(({ icon, label, mode }) => (
+          <button
+            key={label}
+            onClick={() => { onModeChange(mode); onClose(); }}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] text-[#5a3e2b]/70 hover:bg-[#f4e8dc] hover:text-[#d4845a] transition-all text-left font-mono"
+          >
             <span>{icon}</span>{label}
           </button>
         ))}
