@@ -27,8 +27,8 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
         {[
           { icon: '🍽️', label: 'レシピ生成' },
           { icon: '📅', label: '週間献立' },
-          { icon: '🛒', label: '買い物リスト' },
-          { icon: '⚙️', label: '設定' },
+          // { icon: '🛒', label: '買い物リスト' },
+          // { icon: '⚙️', label: '設定' },
         ].map(({ icon, label }) => (
           <button key={label} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] text-[#5a3e2b]/70 hover:bg-[#f4e8dc] hover:text-[#d4845a] transition-all text-left font-mono">
             <span>{icon}</span>{label}
@@ -83,14 +83,17 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
       </div>
       {/* Footer */}
       <div className="p-4 border-t border-[#e8c4a0]/40">
-        <p className="text-[10px] text-[#8a6a50]/40 font-mono text-center mb-2">AIタベモ v0.1.0 by Bbitbear</p>
-        <div className="flex justify-center gap-4">
+        <p className="text-[10px] text-[#8a6a50]/40 font-mono text-center mb-2">tabemo v0.1.0 by Bbitbear</p>
+        <div className="flex justify-center gap-4 flex-wrap">
           <Link to="/privacy" className="text-[10px] font-mono text-[#8a6a50]/40 hover:text-[#d4845a] transition-colors">
             プライバシーポリシー
           </Link>
           <Link to="/specified-commercial" className="text-[10px] font-mono text-[#8a6a50]/40 hover:text-[#d4845a] transition-colors">
             特定商取引法
           </Link>
+          <a href="mailto:yuzzzn@gmail.com" className="text-[10px] font-mono text-[#8a6a50]/40 hover:text-[#d4845a] transition-colors">
+            お問い合わせ
+          </a>
         </div>
       </div>
     </div>
