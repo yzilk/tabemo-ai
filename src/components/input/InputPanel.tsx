@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { RecipeInput, DietStyle, CalorieRange } from '../../types';
 import { DIET_STYLE_LABELS, CALORIE_LABELS } from '../../data/mockRecipe';
 
@@ -12,7 +12,13 @@ interface Props {
 const DIET_STYLES: DietStyle[] = ['japanese', 'western', 'chinese', 'healthy', 'hearty', 'diet'];
 const CALORIE_RANGES: CalorieRange[] = ['under400', 'under600', 'under800', 'unlimited'];
 
+const TERRA = '#C4622D';
+const TERRA_LIGHT = 'rgba(196,98,45,0.1)';
+const TERRA_BORDER = 'rgba(196,98,45,0.5)';
+
 export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onGenerate }) => {
+  const [optionsOpen, setOptionsOpen] = useState(false);
+
   const toggleDietStyle = (style: DietStyle) => {
     const next = input.dietStyles.includes(style)
       ? input.dietStyles.filter((s) => s !== style)
@@ -20,96 +26,148 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
     onInputChange({ dietStyles: next });
   };
 
+  const stepServings = (delta: number) => {
+    const next = Math.round((input.servings + delta) * 2) / 2;
+    if (next < 0.5 || next > 6) return;
+    onInputChange({ servings: next });
+  };
+
+  const stepMinutes = (delta: number) => {
+    const next = input.maxMinutes + delta;
+    if (next < 20 || next > 90) return;
+    onInputChange({ maxMinutes: next });
+  };
+
   return (
-    <aside className="flex flex-col gap-6 p-6 bg-[#fff9f4] border-b md:border-b-0 md:border-r border-[#e8c4a0]/40 md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto">
-      <div>
-        <h1 className="font-serif text-[28px] leading-tight text-[#2d2016]">
+    <aside className="flex flex-col gap-6 p-6 bg-[#FAFAF7] md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto">
+      
+      {/* 見出し */}
+      <div className="pt-2">
+        <h1 className="font-serif text-[30px] leading-snug text-[#1A1A1A]">
           今日は何を<br />
-          <em className="text-[#d4845a] not-italic">食べたい？</em>
+          <em style={{ color: TERRA }} className="not-italic">食べますか</em>
         </h1>
+        <p className="text-[12px] text-[#8C8C7A] leading-relaxed mt-3">
+          食材・気分・料理名をなんでも入力。<br />AIがレシピを生成します。
+        </p>
       </div>
 
-      <p className="text-[13px] text-[#8a6a50]/70 leading-relaxed font-mono">
-        食材・気分・料理名をなんでも入力。<br />
-        AIがレシピを生成します。
-      </p>
+      {/* テキスト入力 */}
+      <textarea
+        className="bg-[#F3F3F0] rounded-xl text-[#1A1A1A] text-[14px] p-4 resize-none outline-none leading-relaxed placeholder:text-[#8C8C7A]/60 transition-colors"
+        style={{ border: 'none' }}
+        placeholder="例：鶏もも肉とトマトが余ってる。サクッと作れる夕食を"
+        value={input.query}
+        onChange={(e) => onInputChange({ query: e.target.value })}
+        rows={3}
+      />
 
-      {/* Query */}
-      <div className="flex flex-col gap-2">
-        <label className="text-[11px] text-[#8a6a50]/70 font-mono tracking-widest uppercase">食材・料理名・気分</label>
-        <textarea
-          className="bg-[#fdf3eb] border border-[#e8c4a0]/60 rounded-xl text-[#2d2016] font-serif text-[14px] p-3 resize-none outline-none leading-relaxed focus:border-[#d4845a]/60 transition-colors placeholder:text-[#8a6a50]/40"
-          placeholder="例：鶏もも肉とトマトが余ってる。サクッと作れる夕食を"
-          value={input.query}
-          onChange={(e) => onInputChange({ query: e.target.value })}
-          rows={3}
-        />
-      </div>
-
-      {/* Diet style */}
-      <div className="flex flex-col gap-2">
-        <label className="text-[11px] text-[#8a6a50]/70 font-mono tracking-widest uppercase">食事スタイル</label>
-        <div className="flex flex-wrap gap-2">
-          {DIET_STYLES.map((style) => (
+      {/* 人数 / 時間 ステッパー */}
+      <div className="flex gap-4">
+        {/* 人数 */}
+        <div className="flex-1 flex flex-col gap-2">
+          <span className="text-[11px] text-[#8C8C7A] tracking-widest uppercase">人数</span>
+          <div className="flex items-center justify-between bg-[#F3F3F0] rounded-xl px-3 py-2.5">
             <button
-              key={style}
-              onClick={() => toggleDietStyle(style)}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-mono border transition-all ${input.dietStyles.includes(style)
-                  ? 'bg-[#f4a56a]/20 border-[#d4845a] text-[#d4845a]'
-                  : 'border-[#e8c4a0]/60 text-[#8a6a50]/70 hover:border-[#d4845a] hover:text-[#d4845a]'
-                }`}
-            >
-              {DIET_STYLE_LABELS[style]}
-            </button>
-          ))}
+              onClick={() => stepServings(-0.5)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8C8C7A] hover:bg-white transition-all text-[18px] leading-none"
+            >−</button>
+            <span className="font-serif text-[16px] text-[#1A1A1A]">{input.servings}<span className="text-[11px] text-[#8C8C7A] ml-1">人</span></span>
+            <button
+              onClick={() => stepServings(0.5)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8C8C7A] hover:bg-white transition-all text-[18px] leading-none"
+            >＋</button>
+          </div>
+        </div>
+
+        {/* 時間 */}
+        <div className="flex-1 flex flex-col gap-2">
+          <span className="text-[11px] text-[#8C8C7A] tracking-widest uppercase">調理時間</span>
+          <div className="flex items-center justify-between bg-[#F3F3F0] rounded-xl px-3 py-2.5">
+            <button
+              onClick={() => stepMinutes(-5)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8C8C7A] hover:bg-white transition-all text-[18px] leading-none"
+            >−</button>
+            <span className="font-serif text-[16px] text-[#1A1A1A]">{input.maxMinutes}<span className="text-[11px] text-[#8C8C7A] ml-1">分</span></span>
+            <button
+              onClick={() => stepMinutes(5)}
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8C8C7A] hover:bg-white transition-all text-[18px] leading-none"
+            >＋</button>
+          </div>
         </div>
       </div>
 
-      {/* Servings + Time */}
-      <div className="flex flex-col gap-2">
-        <label className="text-[11px] text-[#8a6a50]/70 font-mono tracking-widest uppercase">人数 / 調理時間</label>
-        <div className="flex flex-col gap-3">
-          {[
-            { label: '人数', min: 1, max: 6, step: 1, value: input.servings, unit: '人', key: 'servings' as const },
-            { label: '時間', min: 10, max: 90, step: 5, value: input.maxMinutes, unit: '分', key: 'maxMinutes' as const },
-          ].map(({ label, min, max, step, value, unit, key }) => (
-            <div key={key} className="flex items-center gap-3">
-              <span className="text-[12px] text-[#8a6a50]/70 font-mono w-8">{label}</span>
-              <input
-                type="range" min={min} max={max} step={step} value={value}
-                onChange={(e) => onInputChange({ [key]: Number(e.target.value) })}
-                className="flex-1 h-[3px] accent-[#d4845a] bg-[#e8c4a0]/30 rounded cursor-pointer"
-              />
-              <span className="text-[12px] text-[#d4845a] font-mono w-10 text-right">{value}{unit}</span>
+      {/* オプション折りたたみ */}
+      <div className="flex flex-col gap-3">
+        <button
+          onClick={() => setOptionsOpen(!optionsOpen)}
+          className="flex items-center justify-between text-[12px] text-[#8C8C7A] hover:text-[#1A1A1A] transition-colors"
+        >
+          <span className="tracking-widest uppercase">こだわり条件</span>
+          <span className="text-[16px]">{optionsOpen ? '−' : '＋'}</span>
+        </button>
+
+        {optionsOpen && (
+          <div className="flex flex-col gap-4">
+            {/* 食事スタイル */}
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] text-[#8C8C7A] tracking-widest uppercase">食事スタイル</span>
+              <div className="flex flex-wrap gap-2">
+                {DIET_STYLES.map((style) => (
+                  <button
+                    key={style}
+                    onClick={() => toggleDietStyle(style)}
+                    className="px-3 py-1.5 rounded-full text-[12px] transition-all"
+                    style={input.dietStyles.includes(style) ? {
+                      background: TERRA_LIGHT,
+                      border: `1px solid ${TERRA_BORDER}`,
+                      color: TERRA,
+                    } : {
+                      background: 'transparent',
+                      border: '1px solid rgba(140,140,122,0.3)',
+                      color: '#8C8C7A',
+                    }}
+                  >
+                    {DIET_STYLE_LABELS[style]}
+                  </button>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
+
+            {/* カロリー */}
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] text-[#8C8C7A] tracking-widest uppercase">カロリー目安</span>
+              <div className="flex flex-wrap gap-2">
+                {CALORIE_RANGES.map((cal) => (
+                  <button
+                    key={cal}
+                    onClick={() => onInputChange({ calorieRange: cal })}
+                    className="px-3 py-1.5 rounded-full text-[12px] transition-all"
+                    style={input.calorieRange === cal ? {
+                      background: TERRA_LIGHT,
+                      border: `1px solid ${TERRA_BORDER}`,
+                      color: TERRA,
+                    } : {
+                      background: 'transparent',
+                      border: '1px solid rgba(140,140,122,0.3)',
+                      color: '#8C8C7A',
+                    }}
+                  >
+                    {CALORIE_LABELS[cal]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Calorie */}
-      <div className="flex flex-col gap-2">
-        <label className="text-[11px] text-[#8a6a50]/70 font-mono tracking-widest uppercase">カロリー目安</label>
-        <div className="flex flex-wrap gap-2">
-          {CALORIE_RANGES.map((cal) => (
-            <button
-              key={cal}
-              onClick={() => onInputChange({ calorieRange: cal })}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-mono border transition-all ${input.calorieRange === cal
-                  ? 'bg-[#f4a56a]/20 border-[#d4845a] text-[#d4845a]'
-                  : 'border-[#e8c4a0]/60 text-[#8a6a50]/70 hover:border-[#d4845a] hover:text-[#d4845a]'
-                }`}
-            >
-              {CALORIE_LABELS[cal]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Generate */}
+      {/* 生成ボタン */}
       <button
         onClick={onGenerate}
         disabled={loading}
-        className="mt-auto py-3.5 rounded-xl bg-gradient-to-br from-[#f4a56a] to-[#d4845a] text-white font-serif text-[17px] tracking-wider shadow-md shadow-[#d4845a]/20 transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed sticky bottom-4"
+        className="mt-auto py-4 rounded-xl text-white font-serif text-[17px] tracking-wider transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed sticky bottom-4"
+        style={{ background: TERRA }}
       >
         {loading ? (
           <span className="flex items-center justify-center gap-2">

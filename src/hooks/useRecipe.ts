@@ -6,7 +6,7 @@ const DEFAULT_INPUT: RecipeInput = {
   query: '',
   dietStyles: [],
   servings: 1,
-  maxMinutes: 10,
+  maxMinutes: 30,
   calorieRange: 'under600',
   skillLevel: 'beginner',
   excludeIngredients: [],

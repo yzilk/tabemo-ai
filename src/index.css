@@ -4,6 +4,19 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background-color: #FAFAF7;
+    color: #1A1A1A;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Noto Serif JP', serif;
+  }
+}
+
 @layer utilities {
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(12px); }

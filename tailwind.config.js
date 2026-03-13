@@ -1,20 +1,15 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       fontFamily: {
-        serif: ['"DM Serif Display"', '"Noto Serif JP"', 'serif'],
-        mono: ['"DM Mono"', 'monospace'],
+        serif: ['Noto Serif JP', 'serif'],
+        sans: ['Noto Sans JP', 'sans-serif'],
+        mono: ['ui-monospace', 'monospace'],
       },
-      keyframes: {
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(12px)' },
-          to:   { opacity: '1', transform: 'translateY(0)' },
-        },
-      },
-      animation: {
-        'fade-up': 'fade-up 0.5s ease both',
+      colors: {
+        terra: '#C4622D',
       },
     },
   },
