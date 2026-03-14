@@ -71,7 +71,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fdf8f3] text-[#2d2016]">
+  <div className="min-h-screen bg-[#FAFAF7] text-[#2d2016]">
       {authOpen && (
         <AuthModal
           onClose={() => setAuthOpen(false)}
@@ -108,7 +108,7 @@ export default function App() {
 
       <NavBar mode={appMode} onChange={setAppMode} />
 
-      <main className="flex flex-col md:grid md:grid-cols-[400px_1fr] min-h-[calc(100vh-60px)]">
+      <main className="flex flex-col md:grid md:grid-cols-[400px_1fr] min-h-[calc(100vh-60px)]" style={{ background: '#FAFAF7' }}>
         {appMode === 'recipe' ? (
           <>
             <InputPanel
