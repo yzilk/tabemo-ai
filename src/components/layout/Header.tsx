@@ -3,6 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars } from '@fortawesome/free-solid-svg-icons';
 import type { AuthUser } from '../../hooks/useAuth';
 
+const TERRA = '#C4622D';
+
 interface Props {
   savedCount: number;
   user: AuthUser | null;
@@ -13,38 +15,40 @@ interface Props {
 }
 
 export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut, onPremiumOpen }) => (
-  <header className="sticky top-0 z-30 flex items-center justify-between px-6 h-[60px] bg-[#fdf8f3]/90 backdrop-blur-md border-b border-[#e8c4a0]/40">
+  <header className="sticky top-0 z-30 flex items-center justify-between px-6 h-[60px] bg-[#FAFAF7]/90 backdrop-blur-md" style={{ borderBottom: '1px solid rgba(196,98,45,0.15)' }}>
     <div className="flex items-center gap-3">
       <button
         onClick={onMenuOpen}
-        className="w-9 h-9 rounded-xl flex items-center justify-center text-[#8a6a50]/70 hover:text-[#d4845a] hover:bg-[#f4e8dc] transition-all"
+        className="w-9 h-9 rounded-xl flex items-center justify-center text-[#8C8C7A] hover:text-[#C4622D] hover:bg-[#F3F3F0] transition-all"
       >
         <FontAwesomeIcon icon={faBars} className="text-[16px]" />
       </button>
-      <div className="font-serif text-[22px] tracking-wider text-[#d4845a]">
-        AI<span className="text-[#2d2016]">タベモ</span>
+      <div className="font-serif text-[22px] tracking-wider" style={{ color: TERRA }}>
+        <span className="text-[#1A1A1A]">Tabemo </span> AI
       </div>
     </div>
 
     <div className="flex items-center gap-3">
       {savedCount > 0 && (
-        <div className="flex items-center gap-1.5 text-[12px] font-mono text-[#8a6a50]/60">
-          <span className="text-[#d4845a]">♥</span>
+        <div className="flex items-center gap-1.5 text-[12px] text-[#8C8C7A]">
+          <span style={{ color: TERRA }}>♥</span>
           {savedCount}件
         </div>
       )}
       <button
         onClick={onPremiumOpen}
-        className="px-4 py-1.5 rounded-xl text-[12px] font-mono border border-[#e8c4a0]/60 text-[#d4845a] hover:bg-[#f4e8dc] transition-all"
+        className="px-4 py-1.5 rounded-xl text-[12px] transition-all hover:bg-[#F3F3F0]"
+        style={{ border: `1px solid rgba(196,98,45,0.3)`, color: TERRA }}
       >
         👑 プレミアム
       </button>
       {user ? (
         <div className="flex items-center gap-2">
-          <div className="text-[11px] font-mono text-[#8a6a50]/60 hidden md:block">{user.email}</div>
+          <div className="text-[11px] text-[#8C8C7A] hidden md:block">{user.email}</div>
           <button
             onClick={onSignOut}
-            className="px-3 py-1.5 rounded-xl text-[11px] font-mono text-[#8a6a50]/60 hover:text-[#d4845a] hover:bg-[#f4e8dc] transition-all border border-[#e8c4a0]/40"
+            className="px-3 py-1.5 rounded-xl text-[11px] text-[#8C8C7A] hover:text-[#C4622D] hover:bg-[#F3F3F0] transition-all"
+            style={{ border: '1px solid rgba(140,140,122,0.3)' }}
           >
             ログアウト
           </button>
@@ -52,7 +56,8 @@ export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOp
       ) : (
         <button
           onClick={onAuthOpen}
-          className="px-4 py-1.5 rounded-xl text-[12px] font-mono bg-gradient-to-br from-[#f4a56a] to-[#d4845a] text-white hover:opacity-90 transition-all shadow-sm"
+          className="px-4 py-1.5 rounded-xl text-[12px] text-white hover:opacity-90 transition-all"
+          style={{ background: TERRA }}
         >
           ログイン
         </button>

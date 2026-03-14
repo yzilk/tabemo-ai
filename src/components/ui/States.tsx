@@ -1,10 +1,12 @@
 import React from 'react';
 
+const TERRA = '#C4622D';
+
 export const EmptyState: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center gap-3 p-16 text-center">
     <div className="text-[48px] mb-1">🍽️</div>
-    <div className="font-serif text-[22px] text-[#2d2016]">レシピを生成しよう</div>
-    <p className="text-[13px] text-[#8a6a50]/70 leading-relaxed font-mono">
+    <div className="font-serif text-[22px] text-[#1A1A1A]">レシピを生成しよう</div>
+    <p className="text-[13px] text-[#8C8C7A] leading-relaxed">
       左のパネルに食材や気分を入力して<br />
       「レシピを生成する」を押してください。
     </p>
@@ -13,17 +15,17 @@ export const EmptyState: React.FC = () => (
 
 export const LoadingState: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center gap-3 p-16 text-center">
-    <div className="text-[#d4845a] text-[36px] animate-pulse">✦</div>
-    <div className="font-serif text-[22px] text-[#2d2016]">レシピを考えています…</div>
-    <p className="text-[13px] text-[#8a6a50]/70 font-mono">食材の組み合わせと栄養バランスを分析中</p>
+    <div className="text-[36px] animate-pulse" style={{ color: TERRA }}>✦</div>
+    <div className="font-serif text-[22px] text-[#1A1A1A]">レシピを考えています…</div>
+    <p className="text-[13px] text-[#8C8C7A]">食材の組み合わせと栄養バランスを分析中</p>
     <div className="flex flex-col gap-2 mt-2">
       {['食材を解析中', 'レシピを設計中', '栄養バランスを計算中'].map((step, i) => (
         <div
           key={step}
-          className="flex items-center gap-2.5 text-[12px] font-mono text-[#8a6a50]/70 opacity-0 animate-fade-up"
+          className="flex items-center gap-2.5 text-[12px] text-[#8C8C7A] opacity-0 animate-fade-up"
           style={{ animationDelay: `${i * 0.3}s`, animationFillMode: 'forwards' }}
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#f4a56a] animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: TERRA }} />
           {step}
         </div>
       ))}
@@ -38,26 +40,35 @@ export const ErrorState: React.FC<{ message: string; onRetry: () => void }> = ({
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-6 p-16 text-center">
         <div className="text-[48px]">👑</div>
-        <div className="font-serif text-[24px] text-[#2d2016]">本日の無料回数を使い切りました</div>
-        <p className="text-[13px] text-[#8a6a50]/70 font-mono leading-relaxed">
+        <div className="font-serif text-[24px] text-[#1A1A1A]">本日の無料回数を使い切りました</div>
+        <p className="text-[13px] text-[#8C8C7A] leading-relaxed">
           無料プランは1日3回まで利用できます。<br />
           プレミアムプランで無制限に使いましょう。
         </p>
 
-        <div className="bg-gradient-to-br from-[#fdf3eb] to-[#fde8d0] border border-[#e8c4a0]/60 rounded-2xl p-6 w-full max-w-[320px]">
-          <div className="text-[11px] font-mono text-[#d4845a] tracking-widest mb-3">✦ PREMIUM</div>
-          <ul className="text-left flex flex-col gap-2 text-[13px] font-mono text-[#5a3e2b]/80 mb-5">
+        <div
+          className="rounded-2xl p-6 w-full max-w-[320px]"
+          style={{
+            background: 'rgba(196,98,45,0.05)',
+            border: '1px solid rgba(196,98,45,0.2)',
+          }}
+        >
+          <div className="text-[11px] tracking-widest mb-3" style={{ color: TERRA }}>✦ PREMIUM</div>
+          <ul className="text-left flex flex-col gap-2 text-[13px] text-[#8C8C7A] mb-5">
             <li>✓ レシピ生成 無制限</li>
             <li>✓ お気に入り 無制限保存</li>
             <li>✓ 履歴機能</li>
             <li>✓ 広告なし</li>
           </ul>
-          <button className="w-full py-3 rounded-xl bg-gradient-to-br from-[#f4a56a] to-[#d4845a] text-white font-serif text-[15px] tracking-wider shadow-sm shadow-[#d4845a]/20 hover:opacity-90 transition-all">
+          <button
+            className="w-full py-3 rounded-xl text-white font-serif text-[15px] tracking-wider hover:opacity-90 transition-all"
+            style={{ background: TERRA }}
+          >
             プレミアムにアップグレード
           </button>
         </div>
 
-        <p className="text-[11px] text-[#8a6a50]/40 font-mono">
+        <p className="text-[11px] text-[#8C8C7A]">
           明日また無料で3回ご利用いただけます
         </p>
       </div>
@@ -66,12 +77,17 @@ export const ErrorState: React.FC<{ message: string; onRetry: () => void }> = ({
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-3 p-16 text-center">
-      <div className="text-[#e07070] text-[36px]">⚠</div>
-      <div className="font-serif text-[22px] text-[#2d2016]">生成に失敗しました</div>
-      <p className="text-[13px] text-[#8a6a50]/70 font-mono">{message}</p>
+      <div className="text-red-400 text-[36px]">⚠</div>
+      <div className="font-serif text-[22px] text-[#1A1A1A]">生成に失敗しました</div>
+      <p className="text-[13px] text-[#8C8C7A]">{message}</p>
       <button
         onClick={onRetry}
-        className="mt-2 px-6 py-2.5 rounded-xl bg-white border border-[#e8c4a0]/60 text-[#2d2016] font-mono text-[13px] hover:border-[#d4845a] hover:text-[#d4845a] transition-all shadow-sm"
+        className="mt-2 px-6 py-2.5 rounded-xl text-[13px] hover:opacity-70 transition-all"
+        style={{
+          background: 'white',
+          border: '1px solid rgba(196,98,45,0.2)',
+          color: '#1A1A1A',
+        }}
       >
         もう一度試す
       </button>

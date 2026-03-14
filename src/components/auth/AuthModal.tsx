@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+const TERRA = '#C4622D';
+
 type Mode = 'signin' | 'signup' | 'confirm';
 
 interface Props {
@@ -14,12 +16,10 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
     sessionStorage.getItem('tabemo-pending-email') ? 'confirm' : 'signin'
   );
   const [email, setEmail] = useState(() => sessionStorage.getItem('tabemo-pending-email') ?? '');
-
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -49,13 +49,15 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
     <>
       <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-6 pointer-events-none">
-        <div className="w-full max-w-[360px] bg-[#fff9f4] rounded-2xl shadow-xl border border-[#e8c4a0]/40 p-8 pointer-events-auto">
-
+        <div
+          className="w-full max-w-[360px] bg-[#FAFAF7] rounded-2xl shadow-xl p-8 pointer-events-auto"
+          style={{ border: '1px solid rgba(196,98,45,0.2)' }}
+        >
           <div className="text-center mb-6">
-            <div className="font-serif text-[22px] text-[#d4845a] mb-1">
-              AI<span className="text-[#2d2016]">タベモ</span>
+            <div className="font-serif text-[22px] mb-1" style={{ color: TERRA }}>
+              <span className="text-[#1A1A1A]">Tabemo </span>AI
             </div>
-            <div className="text-[13px] font-mono text-[#8a6a50]/70">
+            <div className="text-[13px] text-[#8C8C7A]">
               {mode === 'signin' && 'サインイン'}
               {mode === 'signup' && 'アカウント作成'}
               {mode === 'confirm' && 'メール確認'}
@@ -63,7 +65,7 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-[#fde8e8] border border-[#e07070]/30 text-[12px] font-mono text-[#e07070]">
+            <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-[12px] text-red-500">
               {error}
             </div>
           )}
@@ -76,14 +78,20 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
                   placeholder="メールアドレス"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="px-4 py-3 rounded-xl border border-[#e8c4a0]/60 bg-white font-mono text-[13px] text-[#2d2016] outline-none focus:border-[#d4845a] transition-colors"
+                  className="px-4 py-3 rounded-xl bg-[#F3F3F0] text-[13px] text-[#1A1A1A] outline-none transition-colors"
+                  style={{ border: '1px solid transparent' }}
+                  onFocus={e => e.currentTarget.style.border = `1px solid ${TERRA}`}
+                  onBlur={e => e.currentTarget.style.border = '1px solid transparent'}
                 />
                 <input
                   type="password"
                   placeholder="パスワード（8文字以上・数字を含む）"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="px-4 py-3 rounded-xl border border-[#e8c4a0]/60 bg-white font-mono text-[13px] text-[#2d2016] outline-none focus:border-[#d4845a] transition-colors"
+                  className="px-4 py-3 rounded-xl bg-[#F3F3F0] text-[13px] text-[#1A1A1A] outline-none transition-colors"
+                  style={{ border: '1px solid transparent' }}
+                  onFocus={e => e.currentTarget.style.border = `1px solid ${TERRA}`}
+                  onBlur={e => e.currentTarget.style.border = '1px solid transparent'}
                 />
               </>
             )}
@@ -94,14 +102,18 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
                 placeholder="確認コード（メールを確認してください）"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="px-4 py-3 rounded-xl border border-[#e8c4a0]/60 bg-white font-mono text-[13px] text-[#2d2016] outline-none focus:border-[#d4845a] transition-colors"
+                className="px-4 py-3 rounded-xl bg-[#F3F3F0] text-[13px] text-[#1A1A1A] outline-none"
+                style={{ border: '1px solid transparent' }}
+                onFocus={e => e.currentTarget.style.border = `1px solid ${TERRA}`}
+                onBlur={e => e.currentTarget.style.border = '1px solid transparent'}
               />
             )}
 
             <button
               onClick={handleSubmit}
               disabled={loading}
-              className="py-3 rounded-xl bg-gradient-to-br from-[#f4a56a] to-[#d4845a] text-white font-serif text-[15px] tracking-wider shadow-sm hover:opacity-90 transition-all disabled:opacity-60"
+              className="py-3 rounded-xl text-white font-serif text-[15px] tracking-wider hover:opacity-90 transition-all disabled:opacity-60"
+              style={{ background: TERRA }}
             >
               {loading ? '処理中…' : mode === 'signin' ? 'サインイン' : mode === 'signup' ? 'アカウント作成' : '確認'}
             </button>
@@ -109,12 +121,12 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
 
           <div className="mt-4 text-center">
             {mode === 'signin' && (
-              <button onClick={() => setMode('signup')} className="text-[12px] font-mono text-[#d4845a] hover:underline">
+              <button onClick={() => setMode('signup')} className="text-[12px] hover:underline" style={{ color: TERRA }}>
                 アカウントをお持ちでない方はこちら
               </button>
             )}
             {mode === 'signup' && (
-              <button onClick={() => setMode('signin')} className="text-[12px] font-mono text-[#d4845a] hover:underline">
+              <button onClick={() => setMode('signin')} className="text-[12px] hover:underline" style={{ color: TERRA }}>
                 すでにアカウントをお持ちの方はこちら
               </button>
             )}

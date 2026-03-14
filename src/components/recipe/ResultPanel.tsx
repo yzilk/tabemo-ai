@@ -5,6 +5,8 @@ import { IngredientsCard, NutritionCard } from './RecipeCards';
 import { StepList } from './StepList';
 import { CookingMode } from './CookingMode';
 
+const TERRA = '#C4622D';
+
 interface Props {
   recipe: Recipe;
   loading: boolean;
@@ -67,10 +69,16 @@ export const ResultPanel: React.FC<Props> = ({
           onAdjustStep={onAdjustStep}
         />
 
-        <div className="flex gap-3.5 items-start bg-gradient-to-br from-[#fdf3eb] to-[#fde8d0] border border-[#e8c4a0]/40 rounded-2xl p-5 shadow-sm">
+        <div
+          className="flex gap-3.5 items-start rounded-2xl p-5"
+          style={{
+            background: 'rgba(196,98,45,0.05)',
+            border: '1px solid rgba(196,98,45,0.2)',
+          }}
+        >
           <span className="text-[18px] pt-0.5">✦</span>
-          <div className="text-[13px] leading-relaxed text-[#5a3e2b]/80">
-            <strong className="text-[#d4845a] block mb-1">AIのひとこと</strong>
+          <div className="text-[13px] leading-relaxed text-[#1A1A1A]/80">
+            <strong className="block mb-1" style={{ color: TERRA }}>AIのひとこと</strong>
             {recipe.aiComment}
           </div>
         </div>
