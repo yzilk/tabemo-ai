@@ -91,6 +91,7 @@ export class CdkStack extends cdk.Stack {
     recipe.addResource('adjust-ingredients').addMethod('POST', integration);
     recipe.addResource('adjust-step').addMethod('POST', integration);
     recipe.addResource('suggest-ingredients').addMethod('POST', integration);
+    recipe.addResource('weekly-generate').addMethod('POST', integration);
 
     // ── Outputs ───────────────────────────────
     new cdk.CfnOutput(this, 'ApiUrl', {

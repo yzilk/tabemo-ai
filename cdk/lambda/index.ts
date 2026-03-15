@@ -150,6 +150,38 @@ function buildSuggestIngredientsPrompt(ingredientName: string): string {
   return `「${ingredientName}」の代替食材を3つ提案してください。JSONの配列形式のみで回答してください。例：["代替1", "代替2", "代替3"]`;
 }
 
+
+function buildWeeklyGeneratePrompt(atePlans: any[], preferences: string[]): string {
+  const ateText = atePlans
+    .filter(p => p.ate && Object.values(p.ate).some(v => v))
+    .map(p => `${p.day}曜日: 朝=${p.ate?.breakfast || '不明'}, 昼=${p.ate?.lunch || '不明'}, 夜=${p.ate?.dinner || '不明'}`)
+    .join('\n') || 'なし';
+
+  return `あなたはプロの栄養士AIです。以下の条件で今日から7日間の献立を考えてください。
+
+過去に食べたもの：
+${ateText}
+
+こだわり条件：${preferences.length > 0 ? preferences.join('、') : 'なし'}
+
+以下のJSON形式のみで回答してください。説明文は不要です。
+
+{
+  "plans": [
+    {
+      "dayIndex": 0,
+      "breakfast": { "id": "w-0-b", "name": "料理名" },
+      "lunch": { "id": "w-0-l", "name": "料理名" },
+      "dinner": { "id": "w-0-d", "name": "料理名" }
+    }
+  ]
+}
+
+dayIndexは0〜6（0=今日、1=明日…6=6日後）の7日分を必ず生成してください。
+過去に食べたものと重複しないようにしてください。
+バランスの良い献立を心がけてください。`;
+}
+
 // ── ルーティング ──────────────────────────────
 export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
@@ -203,6 +235,13 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
       const clean = text.replace(/```json|```/g, '').trim();
       const suggestions = JSON.parse(clean);
       return response(200, { suggestions });
+    }
+    if (path.endsWith('/weekly-generate')) {
+      const prompt = buildWeeklyGeneratePrompt(body.atePlans ?? [], body.preferences ?? []);
+      const text = await callClaude(prompt);
+      const clean = text.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+      return response(200, result);
     }
 
     return response(404, { error: 'Not found' });
