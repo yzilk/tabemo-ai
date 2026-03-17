@@ -154,12 +154,12 @@ function buildSuggestIngredientsPrompt(ingredientName: string): string {
 function buildWeeklyGeneratePrompt(atePlans: any[], preferences: string[]): string {
   const ateText = atePlans
     .filter(p => p.ate && Object.values(p.ate).some(v => v))
-    .map(p => `${p.day}曜日: 朝=${p.ate?.breakfast || '不明'}, 昼=${p.ate?.lunch || '不明'}, 夜=${p.ate?.dinner || '不明'}`)
+    .map(p => `${p.day}曜日: ${p.ate?.dinner || '不明'}`)
     .join('\n') || 'なし';
 
-  return `あなたはプロの栄養士AIです。以下の条件で今日から7日間の献立を考えてください。
+  return `あなたはプロの栄養士AIです。以下の条件で今日から7日間の夜ご飯を考えてください。
 
-過去に食べたもの：
+過去に食べた夜ご飯：
 ${ateText}
 
 こだわり条件：${preferences.length > 0 ? preferences.join('、') : 'なし'}
@@ -170,8 +170,6 @@ ${ateText}
   "plans": [
     {
       "dayIndex": 0,
-      "breakfast": { "id": "w-0-b", "name": "料理名" },
-      "lunch": { "id": "w-0-l", "name": "料理名" },
       "dinner": { "id": "w-0-d", "name": "料理名" }
     }
   ]
