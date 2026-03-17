@@ -81,3 +81,18 @@ export async function suggestIngredientAlternatives(ingredientName: string): Pro
   const res = await api.post<{ suggestions: string[] }>('/recipe/suggest-ingredients', { ingredientName });
   return res.suggestions;
 }
+
+// ── Weekly Generate ──────────────────────────
+export async function weeklyGenerateRecipes(
+  atePlans: { day: string; dayIndex: number; ate?: { breakfast?: string; lunch?: string; dinner?: string } }[],
+  preferences: string[]
+): Promise<{ plans: { dayIndex: number; breakfast: { id: string; name: string }; lunch: { id: string; name: string }; dinner: { id: string; name: string } }[] }> {
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/recipe/weekly-generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ atePlans, preferences }),
+  });
+
+  if (!res.ok) throw new Error(`API Error ${res.status}`);
+  return res.json();
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Recipe } from '../types';
+import { weeklyGenerateRecipes } from '../services/recipeService';
 
 export interface DayPlan {
   day: string;
@@ -66,25 +67,29 @@ export function useWeeklyPlan() {
     );
   };
 
-  const generate = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      const newPlans = buildFuturePlans().map((p) => ({
+ const generate = async () => {
+  setLoading(true);
+  setError(null);
+  try {
+    const result = await weeklyGenerateRecipes(pastPlans, []);
+    const newPlans = buildFuturePlans().map((p, i) => {
+      const plan = result.plans.find(r => r.dayIndex === i);
+      return {
         ...p,
-        breakfast: { id: `${p.day}-b`, name: 'トースト＆スクランブルエッグ' } as any,
-        lunch: { id: `${p.day}-l`, name: '野菜たっぷり味噌汁定食' } as any,
-        dinner: { id: `${p.day}-d`, name: '鶏むね肉のソテー' } as any,
-      }));
-      setFuturePlans(newPlans);
-      setGenerated(true);
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setLoading(false);
-    }
-  };
+        isGenerated: true,
+        breakfast: plan?.breakfast ? { ...plan.breakfast } as any : undefined,
+        lunch: plan?.lunch ? { ...plan.lunch } as any : undefined,
+        dinner: plan?.dinner ? { ...plan.dinner } as any : undefined,
+      };
+    });
+    setFuturePlans(newPlans);
+    setGenerated(true);
+  } catch (e) {
+    setError(String(e));
+  } finally {
+    setLoading(false);
+  }
+};
 
   const reset = () => {
     setGenerated(false);

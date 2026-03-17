@@ -35,6 +35,7 @@ export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOp
           {savedCount}件
         </div>
       )}
+      {/* TODO: Stripe実装後に表示
       <button
         onClick={onPremiumOpen}
         className="px-4 py-1.5 rounded-xl text-[12px] transition-all hover:bg-[#F3F3F0]"
@@ -42,6 +43,7 @@ export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOp
       >
         👑 プレミアム
       </button>
+      */}
       {user ? (
         <div className="flex items-center gap-2">
           <div className="text-[11px] text-[#8C8C7A] hidden md:block">{user.email}</div>
