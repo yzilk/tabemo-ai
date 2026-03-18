@@ -67,11 +67,11 @@ export function useWeeklyPlan() {
     );
   };
 
- const generate = async () => {
+ const generate = async (preferences: string[] = []) => {
   setLoading(true);
   setError(null);
   try {
-    const result = await weeklyGenerateRecipes(pastPlans, []);
+    const result = await weeklyGenerateRecipes(pastPlans, preferences);
     const newPlans = buildFuturePlans().map((p, i) => {
       const plan = result.plans.find(r => r.dayIndex === i);
       return {

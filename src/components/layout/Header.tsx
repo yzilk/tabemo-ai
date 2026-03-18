@@ -11,10 +11,10 @@ interface Props {
   onMenuOpen: () => void;
   onAuthOpen: () => void;
   onSignOut: () => void;
-  onPremiumOpen: () => void;
+  // onPremiumOpen: () => void;
 }
-
-export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut, onPremiumOpen }) => (
+export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut }) => (
+  // export const Header: React.FC<Props> = ({ savedCount, user, onMenuOpen, onAuthOpen, onSignOut, onPremiumOpen }) => (
   <header className="sticky top-0 z-30 flex items-center justify-between px-6 h-[60px] bg-[#FAFAF7]/90 backdrop-blur-md" style={{ borderBottom: '1px solid rgba(196,98,45,0.15)' }}>
     <div className="flex items-center gap-3">
       <button

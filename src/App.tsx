@@ -71,7 +71,7 @@ export default function App() {
   }
 
   return (
-  <div className="min-h-screen bg-[#FAFAF7] text-[#2d2016]">
+    <div className="min-h-screen bg-[#FAFAF7] text-[#2d2016]">
       {authOpen && (
         <AuthModal
           onClose={() => setAuthOpen(false)}
@@ -103,7 +103,7 @@ export default function App() {
         onMenuOpen={() => setSidebarOpen(true)}
         onAuthOpen={() => setAuthOpen(true)}
         onSignOut={signOut}
-        onPremiumOpen={() => setPremiumOpen(true)} // ← 追加
+        // onPremiumOpen={() => setPremiumOpen(true)} // ← 追加
       />
 
       <NavBar mode={appMode} onChange={setAppMode} />
@@ -125,7 +125,9 @@ export default function App() {
           <>
             <WeeklyInputPanel
               loading={weeklyLoading}
+              isLoggedIn={!!user}
               onGenerate={generateWeekly}
+              onAuthOpen={() => setAuthOpen(true)}
             />
             <div className="flex flex-col overflow-y-auto">
               <WeeklyPlan
