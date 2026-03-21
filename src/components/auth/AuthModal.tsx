@@ -47,11 +47,11 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      {/* <div 
+      <div 
   className="fixed inset-0 z-50" 
   style={{ background: 'rgba(0,0,0,0.6)' }}
-  onClick={onClose} /> */}
+  onClick={onClose} 
+/>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-6 pointer-events-none">
         <div
           className="w-full max-w-[360px] bg-[#FAFAF7] rounded-2xl shadow-xl p-8 pointer-events-auto"

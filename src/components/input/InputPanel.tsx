@@ -39,8 +39,7 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
   };
 
   return (
-    <aside className="flex flex-col gap-6 p-6 bg-[#FAFAF7] md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto">
-      
+    <aside className="flex flex-col gap-6 p-6 pb-24 bg-[#FAFAF7] md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto">
       {/* 見出し */}
       <div className="pt-2">
         <h1 className="font-serif text-[30px] leading-snug text-[#1A1A1A]">
@@ -166,7 +165,7 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
       <button
         onClick={onGenerate}
         disabled={loading}
-        className="mt-auto py-4 rounded-xl text-white font-serif text-[17px] tracking-wider transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed sticky bottom-4"
+        className="mt-auto py-4 rounded-xl text-white font-serif text-[17px] tracking-wider transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
         style={{ background: TERRA }}
       >
         {loading ? (
