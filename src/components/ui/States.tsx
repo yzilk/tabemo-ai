@@ -7,7 +7,7 @@ export const EmptyState: React.FC = () => (
     <div className="text-[48px] mb-1">🍽️</div>
     <div className="font-serif text-[22px] text-[#1A1A1A]">レシピを生成しよう</div>
     <p className="text-[13px] text-[#8C8C7A] leading-relaxed">
-      左のパネルに食材や気分を入力して<br />
+      食材や気分を入力して<br />
       「レシピを生成する」を押してください。
     </p>
   </div>
