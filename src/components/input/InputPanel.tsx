@@ -44,7 +44,7 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
       <div className="pt-2">
         <h1 className="font-serif text-[30px] leading-snug text-[#1A1A1A]">
           今日は何を<br />
-          <em style={{ color: TERRA }} className="not-italic">食べますか</em>
+          <em style={{ color: TERRA }} className="not-italic">食べる？</em>
         </h1>
         <p className="text-[12px] text-[#8C8C7A] leading-relaxed mt-3">
           食材・気分・料理名をなんでも入力。<br />AIがレシピを生成します。
