@@ -3,8 +3,10 @@ import type { DayPlan } from '../../hooks/useWeeklyPlan';
 
 const TERRA = '#C4622D';
 
-const MEAL_LABELS = ['朝', '昼', '夜'];
-const MEAL_KEYS = ['breakfast', 'lunch', 'dinner'] as const;
+// const MEAL_LABELS = ['朝', '昼', '夜'];
+// const MEAL_KEYS = ['breakfast', 'lunch', 'dinner'] as const;
+const MEAL_LABELS = ['夜'];
+const MEAL_KEYS = ['dinner'] as const;
 
 interface Props {
   plans: DayPlan[];
@@ -120,7 +122,7 @@ export const WeeklyPlan: React.FC<Props> = ({ plans, loading, generated, onUpdat
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+             <div className="grid grid-cols-1 gap-2">
             {MEAL_KEYS.map((mealKey, j) => (
               <MealCell
                 key={mealKey}

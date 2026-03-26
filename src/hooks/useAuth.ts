@@ -35,11 +35,12 @@ export function useAuth() {
     return token;
   };
 
-  const handleSignOut = () => {
-    signOut();
-    setUser(null);
-    setStatus('unauthenticated');
-  };
+ const handleSignOut = () => {
+  signOut();
+  setUser(null);
+  setStatus('unauthenticated');
+  localStorage.removeItem('tabemo-saved-recipes'); 
+};
 
   return {
     user,
