@@ -42,7 +42,6 @@ export const WeeklyInputPanel: React.FC<Props> = ({ loading, isLoggedIn, onGener
       }}
     >
       <div className="pt-2">
-        <div className="text-[11px] text-[#8C8C7A] tracking-widest uppercase mb-1">Weekly Dinner</div>
         <div className="font-serif text-[28px] text-[#1A1A1A]">今週の夜ご飯を<br />
           <em className="not-italic" style={{ color: TERRA }}>考えよう</em>
         </div>
