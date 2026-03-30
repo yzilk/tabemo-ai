@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import type { DayPlan } from '../../hooks/useWeeklyPlan';
+import { WeeklyRecipeModal } from './WeeklyRecipeModal';
 
 const TERRA = '#C4622D';
-
-// const MEAL_LABELS = ['朝', '昼', '夜'];
-// const MEAL_KEYS = ['breakfast', 'lunch', 'dinner'] as const;
 const MEAL_LABELS = ['夜'];
 const MEAL_KEYS = ['dinner'] as const;
 
@@ -20,12 +18,15 @@ interface MealCellProps {
   mealKey: typeof MEAL_KEYS[number];
   plan: DayPlan;
   onUpdateAte: Props['onUpdateAte'];
+  onViewRecipe: (name: string) => void; // 追加
   flipDelay: number;
   generated: boolean;
   loading: boolean;
 }
 
-const MealCell: React.FC<MealCellProps> = ({ label, mealKey, plan, onUpdateAte, flipDelay, generated, loading }) => {
+const MealCell: React.FC<MealCellProps> = ({ 
+  label, mealKey, plan, onUpdateAte, onViewRecipe, flipDelay, generated, loading 
+}) => {
   const [flipped, setFlipped] = useState(false);
   const recipe = plan[mealKey];
   const ateValue = plan.ate?.[mealKey] ?? '';
@@ -58,8 +59,25 @@ const MealCell: React.FC<MealCellProps> = ({ label, mealKey, plan, onUpdateAte, 
           className="text-[11px] text-[#1A1A1A] bg-transparent outline-none placeholder:text-[#8C8C7A]/40 w-full"
         />
       ) : flipped && recipe ? (
-        <div className="flip-in text-[11px] font-serif text-[#1A1A1A] leading-tight">
-          {recipe.name}
+        // ボタン付きの表示にアップデート
+        <div className="flex flex-col gap-2">
+          <div className="flip-in text-[11px] font-serif text-[#1A1A1A] leading-tight">
+            {recipe.name}
+          </div>
+          <button
+            onClick={(e) => { 
+              e.stopPropagation(); 
+              onViewRecipe(recipe.name); 
+            }}
+            className="text-[10px] px-2 py-1 rounded-lg transition-all text-center hover:opacity-80"
+            style={{ 
+              background: 'rgba(196,98,45,0.08)', 
+              color: '#C4622D', 
+              border: '1px solid rgba(196,98,45,0.2)' 
+            }}
+          >
+            🍳 レシピを見る
+          </button>
         </div>
       ) : loading ? (
         <div className="text-[10px] text-[#8C8C7A] animate-pulse">…</div>
@@ -70,74 +88,84 @@ const MealCell: React.FC<MealCellProps> = ({ label, mealKey, plan, onUpdateAte, 
   );
 };
 
-export const WeeklyPlan: React.FC<Props> = ({ plans, loading, generated, onUpdateAte }) => (
-  <div className="flex flex-col gap-4 p-6 md:p-10">
-    <div className="flex items-center justify-between mb-2">
-      <div>
-        <div className="text-[11px] text-[#8C8C7A] tracking-widest uppercase mb-1">Weekly Menu</div>
-        <div className="font-serif text-[24px] text-[#1A1A1A]">今週の献立</div>
-      </div>
-    </div>
+export const WeeklyPlan: React.FC<Props> = ({ plans, loading, generated, onUpdateAte }) => {
+  const [selectedDish, setSelectedDish] = useState<string | null>(null);
 
-    <div className="flex flex-col gap-3">
-      {plans.map((plan, planIndex) => (
-        <div
-          key={plan.day}
-          className="rounded-2xl p-4"
-          style={{
-            background: plan.isPast ? 'rgba(255,255,255,0.5)' : 'white',
-            border: plan.isToday
-              ? `1px solid rgba(196,98,45,0.4)`
-              : '1px solid rgba(196,98,45,0.12)',
-            boxShadow: plan.isToday
-              ? '0 2px 16px rgba(196,98,45,0.1)'
-              : '0 2px 8px rgba(196,98,45,0.04)',
-            opacity: plan.isPast ? 0.7 : 1,
-          }}
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center font-serif text-[14px] text-white"
-              style={{
-                background: plan.isToday ? TERRA : plan.isPast ? '#aaaaaa' : 'rgba(196,98,45,0.6)',
-              }}
-            >
-              {plan.day}
-            </div>
-            <div className="text-[11px] text-[#8C8C7A] tracking-widest">
-              {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][plan.dayIndex]}
-            </div>
-            {plan.isToday && (
-              <div
-                className="ml-auto text-[10px] px-2 py-0.5 rounded-full"
-                style={{ background: 'rgba(196,98,45,0.1)', color: TERRA }}
-              >
-                TODAY
-              </div>
-            )}
-            {plan.isPast && (
-              <div className="ml-auto text-[10px] text-[#8C8C7A]/50">
-                食べたものを入力
-              </div>
-            )}
-          </div>
+  return (
+    <>
+      {/* モーダルの表示制御 */}
+      {selectedDish && (
+        <WeeklyRecipeModal
+          dishName={selectedDish}
+          onClose={() => setSelectedDish(null)}
+        />
+      )}
 
-             <div className="grid grid-cols-1 gap-2">
-            {MEAL_KEYS.map((mealKey, j) => (
-              <MealCell
-                key={mealKey}
-                label={MEAL_LABELS[j]}
-                mealKey={mealKey}
-                plan={plan}
-                onUpdateAte={onUpdateAte}
-                flipDelay={planIndex * 250 + j * 120}
-                generated={generated}
-                loading={loading}
-              />
-            ))}
+      <div className="flex flex-col gap-4 p-6 md:p-10">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <div className="text-[11px] text-[#8C8C7A] tracking-widest uppercase mb-1">Weekly Menu</div>
+            <div className="font-serif text-[24px] text-[#1A1A1A]">今週の献立</div>
           </div>
         </div>
-      ))}
-    </div>
-  </div>
-);
+
+        <div className="flex flex-col gap-3">
+          {plans.map((plan, planIndex) => (
+            <div
+              key={plan.day}
+              className="rounded-2xl p-4"
+              style={{
+                background: plan.isPast ? 'rgba(255,255,255,0.5)' : 'white',
+                border: plan.isToday
+                  ? `1px solid rgba(196,98,45,0.4)`
+                  : '1px solid rgba(196,98,45,0.12)',
+                boxShadow: plan.isToday
+                  ? '0 2px 16px rgba(196,98,45,0.1)'
+                  : '0 2px 8px rgba(196,98,45,0.04)',
+                opacity: plan.isPast ? 0.7 : 1,
+              }}
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center font-serif text-[14px] text-white"
+                  style={{
+                    background: plan.isToday ? TERRA : plan.isPast ? '#aaaaaa' : 'rgba(196,98,45,0.6)',
+                  }}
+                >
+                  {plan.day}
+                </div>
+                <div className="text-[11px] text-[#8C8C7A] tracking-widest">
+                  {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][plan.dayIndex]}
+                </div>
+                {plan.isToday && (
+                  <div
+                    className="ml-auto text-[10px] px-2 py-0.5 rounded-full"
+                    style={{ background: 'rgba(196,98,45,0.1)', color: TERRA }}
+                  >
+                    TODAY
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-2">
+                {MEAL_KEYS.map((mealKey, j) => (
+                  <MealCell
+                    key={mealKey}
+                    label={MEAL_LABELS[j]}
+                    mealKey={mealKey}
+                    plan={plan}
+                    onUpdateAte={onUpdateAte}
+                    onViewRecipe={setSelectedDish} // ここで関数を渡す
+                    flipDelay={planIndex * 250 + j * 120}
+                    generated={generated}
+                    loading={loading}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};
