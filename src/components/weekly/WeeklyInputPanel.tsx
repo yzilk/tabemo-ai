@@ -35,7 +35,7 @@ export const WeeklyInputPanel: React.FC<Props> = ({ loading, isLoggedIn, onGener
 
   return (
     <aside
-      className="flex flex-col gap-6 p-6 md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto"
+      className="flex flex-col gap-6 p-6 pb-20 md:h-[calc(100vh-60px)] md:sticky md:top-[60px] md:overflow-y-auto"
       style={{
         background: '#FAFAF7',
         borderBottom: '1px solid rgba(196,98,45,0.15)',
