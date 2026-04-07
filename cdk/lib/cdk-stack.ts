@@ -12,6 +12,9 @@ export class CdkStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
+    // 本番ドメインを環境変数から取得（例: https://tabemo.example.com）
+    const allowedOrigin = process.env.ALLOWED_ORIGIN ?? 'http://localhost:5173';
+
     // ── Cognito ───────────────────────────────
     const userPool = new cognito.UserPool(this, 'TabemoUserPool', {
       userPoolName: 'tabemo-users',
@@ -58,6 +61,7 @@ export class CdkStack extends cdk.Stack {
         USAGE_TABLE_NAME: usageTable.tableName,
         FREE_LIMIT: '3',
         USER_POOL_ID: userPool.userPoolId,
+        ALLOWED_ORIGIN: allowedOrigin,
       },
     });
 
@@ -77,7 +81,7 @@ export class CdkStack extends cdk.Stack {
         throttlingBurstLimit: 20,
       },
       defaultCorsPreflightOptions: {
-        allowOrigins: apigateway.Cors.ALL_ORIGINS,
+        allowOrigins: [allowedOrigin],
         allowMethods: apigateway.Cors.ALL_METHODS,
         allowHeaders: ['Content-Type', 'Authorization'],
       },

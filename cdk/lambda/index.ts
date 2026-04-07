@@ -10,7 +10,7 @@ const USAGE_TABLE = process.env.USAGE_TABLE_NAME!;
 const FREE_LIMIT = parseInt(process.env.FREE_LIMIT ?? '3');
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN ?? 'http://localhost:5173',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Content-Type': 'application/json',
 };
