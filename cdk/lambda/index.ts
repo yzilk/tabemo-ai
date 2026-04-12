@@ -105,17 +105,40 @@ async function callClaude(prompt: string): Promise<string> {
   return body.content[0].text;
 }
 
+// ── 入力サニタイズ ────────────────────────────
+// 制御文字・プロンプト区切りに使われやすい記号を除去し、長さを制限する
+function sanitize(value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\x00-\x1F\x7F]/g, '') // 制御文字除去
+    .replace(/[`<>]/g, '')            // プロンプト構造を壊しやすい文字を除去
+    .trim()
+    .slice(0, maxLength);
+}
+
+function sanitizeArray(arr: unknown, maxItems: number, maxLength: number): string[] {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, maxItems).map((v) => sanitize(v, maxLength)).filter(Boolean);
+}
+
 // ── プロンプト定義 ────────────────────────────
 function buildGeneratePrompt(input: any): string {
+  const query    = sanitize(input.query, 100) || 'おまかせ';
+  const styles   = sanitizeArray(input.dietStyles, 5, 20).join('、') || 'なし';
+  const servings = Math.min(Math.max(parseInt(input.servings) || 1, 1), 10);
+  const minutes  = Math.min(Math.max(parseInt(input.maxMinutes) || 30, 5), 180);
+  const calorie  = sanitize(input.calorieRange, 20) || 'under600';
+  const excludes = sanitizeArray(input.excludeIngredients, 10, 20).join('、') || 'なし';
+
   return `あなたはプロの料理家AIです。以下の条件でレシピを1つ考えてください。
 
 条件：
-- リクエスト：${input.query || 'おまかせ'}
-- 食事スタイル：${input.dietStyles?.join('、') || 'なし'}
-- 人数：${input.servings}人前
-- 調理時間：${input.maxMinutes}分以内
-- カロリー：${input.calorieRange}
-- 除外食材：${input.excludeIngredients?.join('、') || 'なし'}
+- リクエスト：${query}
+- 食事スタイル：${styles}
+- 人数：${servings}人前
+- 調理時間：${minutes}分以内
+- カロリー：${calorie}
+- 除外食材：${excludes}
 
 以下のJSON形式のみで回答してください。説明文は不要です。
 
@@ -124,7 +147,7 @@ function buildGeneratePrompt(input: any): string {
   "name": "レシピ名",
   "emoji": "絵文字1つ",
   "description": "一言説明（40文字以内）",
-  "servings": ${input.servings},
+  "servings": ${servings},
   "totalMinutes": 調理時間（数値）,
   "difficulty": "easy" または "medium" または "hard",
   "dietStyles": ["スタイル"],
@@ -153,7 +176,8 @@ function buildAdjustPrompt(recipe: any, type: string): string {
     heartier: 'もっとがっつりに',
     faster: '時短バージョンに',
   };
-  return `以下のレシピを「${typeMap[type] || type}」アレンジしてください。
+  const safeType = typeMap[sanitize(type, 20)] ?? 'アレンジ';
+  return `以下のレシピを「${safeType}」アレンジしてください。
 同じJSON形式で回答してください。説明文は不要です。
 
 元のレシピ：
@@ -171,21 +195,25 @@ ${JSON.stringify(recipe, null, 2)}`;
 }
 
 function buildAdjustStepPrompt(step: any, type: string): string {
+  const description = sanitize(step.description, 500);
   if (type === 'detail') {
-    return `以下の料理手順をより詳しく説明してください。初心者でもわかるように具体的に。200文字以内で。\n\n手順：${step.description}`;
+    return `以下の料理手順をより詳しく説明してください。初心者でもわかるように具体的に。200文字以内で。\n\n手順：${description}`;
   }
-  return `以下の料理手順をより簡単にしてください。時短・代替方法を提案。200文字以内で。\n\n手順：${step.description}`;
+  return `以下の料理手順をより簡単にしてください。時短・代替方法を提案。200文字以内で。\n\n手順：${description}`;
 }
 
 function buildSuggestIngredientsPrompt(ingredientName: string): string {
-  return `「${ingredientName}」の代替食材を3つ提案してください。JSONの配列形式のみで回答してください。例：["代替1", "代替2", "代替3"]`;
+  const name = sanitize(ingredientName, 50);
+  return `「${name}」の代替食材を3つ提案してください。JSONの配列形式のみで回答してください。例：["代替1", "代替2", "代替3"]`;
 }
 
 
 function buildWeeklyGeneratePrompt(atePlans: any[], preferences: string[]): string {
+  const safePreferences = sanitizeArray(preferences, 5, 30);
   const ateText = atePlans
+    .slice(0, 7)
     .filter(p => p.ate && Object.values(p.ate).some(v => v))
-    .map(p => `${p.day}曜日: ${p.ate?.dinner || '不明'}`)
+    .map(p => `${sanitize(p.day, 5)}曜日: ${sanitize(p.ate?.dinner, 50) || '不明'}`)
     .join('\n') || 'なし';
 
   return `あなたはプロの栄養士AIです。以下の条件で今日から7日間の夜ご飯を考えてください。
@@ -193,7 +221,7 @@ function buildWeeklyGeneratePrompt(atePlans: any[], preferences: string[]): stri
 過去に食べた夜ご飯：
 ${ateText}
 
-こだわり条件：${preferences.length > 0 ? preferences.join('、') : 'なし'}
+こだわり条件：${safePreferences.length > 0 ? safePreferences.join('、') : 'なし'}
 
 以下のJSON形式のみで回答してください。説明文は不要です。
 
