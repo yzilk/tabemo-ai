@@ -88,14 +88,24 @@ export class CdkStack extends cdk.Stack {
     });
 
     const integration = new apigateway.LambdaIntegration(recipeHandler);
-    const recipe = api.root.addResource('recipe');
 
-    recipe.addResource('generate').addMethod('POST', integration);
-    recipe.addResource('adjust').addMethod('POST', integration);
-    recipe.addResource('adjust-ingredients').addMethod('POST', integration);
-    recipe.addResource('adjust-step').addMethod('POST', integration);
-    recipe.addResource('suggest-ingredients').addMethod('POST', integration);
-    recipe.addResource('weekly-generate').addMethod('POST', integration);
+    // ── Cognito Authorizer ────────────────────
+    const authorizer = new apigateway.CognitoUserPoolsAuthorizer(this, 'TabemoAuthorizer', {
+      cognitoUserPools: [userPool],
+      authorizerName: 'tabemo-authorizer',
+    });
+    const authOptions: apigateway.MethodOptions = {
+      authorizer,
+      authorizationType: apigateway.AuthorizationType.COGNITO,
+    };
+
+    const recipe = api.root.addResource('recipe');
+    recipe.addResource('generate').addMethod('POST', integration, authOptions);
+    recipe.addResource('adjust').addMethod('POST', integration, authOptions);
+    recipe.addResource('adjust-ingredients').addMethod('POST', integration, authOptions);
+    recipe.addResource('adjust-step').addMethod('POST', integration, authOptions);
+    recipe.addResource('suggest-ingredients').addMethod('POST', integration, authOptions);
+    recipe.addResource('weekly-generate').addMethod('POST', integration, authOptions);
 
     // ── Outputs ───────────────────────────────
     new cdk.CfnOutput(this, 'ApiUrl', {

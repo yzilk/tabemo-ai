@@ -1,14 +1,13 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 const bedrockClient = new BedrockRuntimeClient({ region: 'us-east-1' });
 const dynamoClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const USAGE_TABLE = process.env.USAGE_TABLE_NAME!;
-const FREE_LIMIT = parseInt(process.env.FREE_LIMIT ?? '3');
-const SESSION_TTL_SECONDS = 60 * 60; // セッションキー有効期限: 1時間
+const FREE_LIMIT = parseInt(process.env.FREE_LIMIT ?? '10'); // ログイン必須のため上限を緩和
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN ?? 'http://localhost:5173',
@@ -55,36 +54,6 @@ async function checkAndIncrementUsage(ip: string): Promise<{ allowed: boolean; c
   const remaining = Math.max(0, FREE_LIMIT - count);
 
   return { allowed, count, remaining };
-}
-
-// ── セッションキー発行 ────────────────────────
-function generateSessionKey(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  return Array.from({ length: 32 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-}
-
-async function issueSessionKey(ip: string): Promise<string> {
-  const key = generateSessionKey();
-  const ttl = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  await dynamoClient.send(new UpdateCommand({
-    TableName: USAGE_TABLE,
-    Key: { pk: `session#${key}` },
-    UpdateExpression: 'SET #ip = :ip, #ttl = :ttl',
-    ExpressionAttributeNames: { '#ip': 'ip', '#ttl': 'ttl' },
-    ExpressionAttributeValues: { ':ip': ip, ':ttl': ttl },
-  }));
-  return key;
-}
-
-async function validateSessionKey(key: string): Promise<boolean> {
-  if (!key) return false;
-  const result = await dynamoClient.send(new GetCommand({
-    TableName: USAGE_TABLE,
-    Key: { pk: `session#${key}` },
-  }));
-  if (!result.Item) return false;
-  const ttl = result.Item.ttl as number;
-  return ttl > Math.floor(Date.now() / 1000);
 }
 
 // ── Bedrock呼び出し ───────────────────────────
@@ -246,55 +215,50 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const body = event.body ? JSON.parse(event.body) : {};
     const ip = getIp(event);
 
-    // 利用回数制限チェック（generate / weekly-generate）
-    if (path.endsWith('/generate') || path.endsWith('/weekly-generate')) {
+    if (path.endsWith('/generate')) {
       const usage = await checkAndIncrementUsage(ip);
       if (!usage.allowed) {
         return response(429, {
           error: 'LIMIT_EXCEEDED',
-          message: '本日の無料利用回数（3回）を超えました。明日またご利用ください。',
+          message: '本日の利用回数上限に達しました。明日またご利用ください。',
           remaining: 0,
         });
       }
+      const prompt = buildGeneratePrompt(body.input);
+      const text = await callClaude(prompt);
+      const clean = text.replace(/```json|```/g, '').trim();
+      const recipe = JSON.parse(clean);
+      return response(200, { ...recipe, remaining: usage.remaining });
+    }
 
-      if (path.endsWith('/generate')) {
-        const prompt = buildGeneratePrompt(body.input);
-        const text = await callClaude(prompt);
-        const clean = text.replace(/```json|```/g, '').trim();
-        const recipe = JSON.parse(clean);
-        const sessionKey = await issueSessionKey(ip);
-        return response(200, { ...recipe, remaining: usage.remaining, sessionKey });
+    if (path.endsWith('/weekly-generate')) {
+      const usage = await checkAndIncrementUsage(ip);
+      if (!usage.allowed) {
+        return response(429, {
+          error: 'LIMIT_EXCEEDED',
+          message: '本日の利用回数上限に達しました。明日またご利用ください。',
+          remaining: 0,
+        });
       }
-
-      // weekly-generate
       const prompt = buildWeeklyGeneratePrompt(body.atePlans ?? [], body.preferences ?? []);
       const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
       const result = JSON.parse(clean);
-      const sessionKey = await issueSessionKey(ip);
-      return response(200, { ...result, sessionKey });
-    }
-
-    // セッションキー検証（adjust系・suggest系）
-    const sessionKey = body.sessionKey as string | undefined;
-    if (!sessionKey || !(await validateSessionKey(sessionKey))) {
-      return response(401, { error: 'INVALID_SESSION', message: '有効なセッションがありません。先にレシピを生成してください。' });
+      return response(200, result);
     }
 
     if (path.endsWith('/adjust')) {
       const prompt = buildAdjustPrompt(body.recipe, body.type);
       const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
-      const recipe = JSON.parse(clean);
-      return response(200, recipe);
+      return response(200, JSON.parse(clean));
     }
 
     if (path.endsWith('/adjust-ingredients')) {
       const prompt = buildAdjustIngredientsPrompt(body.recipe);
       const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
-      const recipe = JSON.parse(clean);
-      return response(200, recipe);
+      return response(200, JSON.parse(clean));
     }
 
     if (path.endsWith('/adjust-step')) {
@@ -307,8 +271,7 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
       const prompt = buildSuggestIngredientsPrompt(body.ingredientName);
       const text = await callClaude(prompt);
       const clean = text.replace(/```json|```/g, '').trim();
-      const suggestions = JSON.parse(clean);
-      return response(200, { suggestions });
+      return response(200, { suggestions: JSON.parse(clean) });
     }
 
     return response(404, { error: 'Not found' });

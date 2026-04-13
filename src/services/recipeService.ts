@@ -1,7 +1,6 @@
 import type { Recipe, RecipeInput, AdjustmentType, RecipeStep } from '../types';
 import { MOCK_RECIPE, STEP_ADJUST_MOCK } from '../data/mockRecipe';
 import { api } from './api';
-import { setSessionKey, getSessionKey } from './sessionStore';
 
 const USE_MOCK = false; // Gemini実装後に false に切り替える
 const MOCK_DELAY = 1800;
@@ -28,9 +27,7 @@ export async function generateRecipe(input: RecipeInput): Promise<Recipe> {
   }
 
   if (!res.ok) throw new Error(`API Error ${res.status}`);
-  const data = await res.json();
-  if (data.sessionKey) setSessionKey(data.sessionKey);
-  return data;
+  return res.json();
 }
 // ── Adjust（ワンクリック） ────────────────────
 export async function adjustRecipe(recipe: Recipe, type: AdjustmentType): Promise<Recipe> {
@@ -38,7 +35,7 @@ export async function adjustRecipe(recipe: Recipe, type: AdjustmentType): Promis
     await sleep(MOCK_DELAY);
     return { ...MOCK_RECIPE, id: `recipe-${Date.now()}`, createdAt: new Date() };
   }
-  return api.post<Recipe>('/recipe/adjust', { recipe, type, sessionKey: getSessionKey() });
+  return api.post<Recipe>('/recipe/adjust', { recipe, type });
 }
 
 // ── Adjust by ingredients（食材変更） ─────────
@@ -54,7 +51,7 @@ export async function adjustRecipeByIngredients(recipe: Recipe): Promise<Recipe>
       aiComment: '食材の変更を反映してレシピを微調整しました。手順はほぼそのままで、食材に合わせた細かい調整を加えています。',
     };
   }
-  return api.post<Recipe>('/recipe/adjust-ingredients', { recipe, sessionKey: getSessionKey() });
+  return api.post<Recipe>('/recipe/adjust-ingredients', { recipe });
 }
 
 // ── Step adjust ──────────────────────────────
@@ -63,7 +60,7 @@ export async function adjustStep(step: RecipeStep, type: 'detail' | 'simple'): P
     await sleep(1000);
     return type === 'detail' ? STEP_ADJUST_MOCK.moreDetail : STEP_ADJUST_MOCK.simpler;
   }
-  const res = await api.post<{ content: string }>('/recipe/adjust-step', { step, type, sessionKey: getSessionKey() });
+  const res = await api.post<{ content: string }>('/recipe/adjust-step', { step, type });
   return res.content;
 }
 
@@ -80,7 +77,7 @@ export async function suggestIngredientAlternatives(ingredientName: string): Pro
     };
     return mockSuggestions[ingredientName] ?? ['代替食材A', '代替食材B', '代替食材C'];
   }
-  const res = await api.post<{ suggestions: string[] }>('/recipe/suggest-ingredients', { ingredientName, sessionKey: getSessionKey() });
+  const res = await api.post<{ suggestions: string[] }>('/recipe/suggest-ingredients', { ingredientName });
   return res.suggestions;
 }
 
@@ -96,7 +93,5 @@ export async function weeklyGenerateRecipes(
   });
 
   if (!res.ok) throw new Error(`API Error ${res.status}`);
-  const data = await res.json();
-  if (data.sessionKey) setSessionKey(data.sessionKey);
-  return data;
+  return res.json();
 }

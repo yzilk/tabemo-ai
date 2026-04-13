@@ -1,6 +1,19 @@
 #!/usr/bin/env node
+import * as fs from 'fs';
+import * as path from 'path';
 import * as cdk from 'aws-cdk-lib/core';
 import { CdkStack } from '../lib/cdk-stack';
+
+// cdk/.env を読み込んで process.env にセット
+const envPath = path.join(__dirname, '../.env');
+if (fs.existsSync(envPath)) {
+  fs.readFileSync(envPath, 'utf-8')
+    .split('\n')
+    .forEach((line) => {
+      const [key, ...rest] = line.trim().split('=');
+      if (key && !key.startsWith('#')) process.env[key] = rest.join('=');
+    });
+}
 
 const app = new cdk.App();
 new CdkStack(app, 'CdkStack', {

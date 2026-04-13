@@ -57,6 +57,18 @@ export function signOut(): void {
   if (user) user.signOut();
 }
 
+// ── 現在のトークン取得（軽量版） ─────────────
+export function getCurrentToken(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const user = userPool.getCurrentUser();
+    if (!user) { resolve(null); return; }
+    user.getSession((err: any, session: any) => {
+      if (err || !session.isValid()) { resolve(null); return; }
+      resolve(session.getIdToken().getJwtToken());
+    });
+  });
+}
+
 // ── 現在のユーザー取得 ────────────────────────
 export function getCurrentUser(): Promise<{ email: string; token: string } | null> {
   return new Promise((resolve) => {
