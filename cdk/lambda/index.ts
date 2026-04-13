@@ -23,15 +23,15 @@ function response(statusCode: number, body: unknown): APIGatewayProxyResult {
   };
 }
 
-// ── IPアドレス取得 ────────────────────────────
-function getIp(event: APIGatewayProxyEvent): string {
-  return event.requestContext?.identity?.sourceIp ?? 'unknown';
+// ── ユーザーID取得（Cognito Authorizer経由） ──
+function getUserId(event: APIGatewayProxyEvent): string {
+  return event.requestContext?.authorizer?.claims?.sub ?? 'unknown';
 }
 
 // ── 利用回数チェック＆インクリメント ──────────
-async function checkAndIncrementUsage(ip: string): Promise<{ allowed: boolean; count: number; remaining: number }> {
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-  const pk = `ip#${ip}#${today}`;
+async function checkAndIncrementUsage(userId: string): Promise<{ allowed: boolean; count: number; remaining: number }> {
+  const today = new Date().toISOString().split('T')[0];
+  const pk = `user#${userId}#${today}`;
 
   // 翌日0時のUnixタイムスタンプ（TTL）
   const tomorrow = new Date();
@@ -213,10 +213,10 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
   try {
     const path = event.path;
     const body = event.body ? JSON.parse(event.body) : {};
-    const ip = getIp(event);
+    const userId = getUserId(event);
 
     if (path.endsWith('/generate')) {
-      const usage = await checkAndIncrementUsage(ip);
+      const usage = await checkAndIncrementUsage(userId);
       if (!usage.allowed) {
         return response(429, {
           error: 'LIMIT_EXCEEDED',
@@ -232,7 +232,7 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     if (path.endsWith('/weekly-generate')) {
-      const usage = await checkAndIncrementUsage(ip);
+      const usage = await checkAndIncrementUsage(userId);
       if (!usage.allowed) {
         return response(429, {
           error: 'LIMIT_EXCEEDED',

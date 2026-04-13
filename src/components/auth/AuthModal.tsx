@@ -11,6 +11,25 @@ interface Props {
   onConfirm: (email: string, code: string) => Promise<void>;
 }
 
+function validateEmail(email: string): string | null {
+  if (!email) return 'メールアドレスを入力してください';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'メールアドレスの形式が正しくありません';
+  return null;
+}
+
+function validatePassword(password: string): string | null {
+  if (!password) return 'パスワードを入力してください';
+  if (password.length < 8) return 'パスワードは8文字以上で入力してください';
+  if (!/\d/.test(password)) return 'パスワードに数字を含めてください';
+  return null;
+}
+
+function validateCode(code: string): string | null {
+  if (!code) return '確認コードを入力してください';
+  if (!/^\d{6}$/.test(code)) return '確認コードは6桁の数字です';
+  return null;
+}
+
 export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConfirm }) => {
   const [mode, setMode] = useState<Mode>(() =>
     sessionStorage.getItem('tabemo-pending-email') ? 'confirm' : 'signin'
@@ -22,6 +41,17 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
   const [error, setError] = useState('');
 
   const handleSubmit = async () => {
+    // クライアントサイドバリデーション
+    if (mode !== 'confirm') {
+      const emailErr = validateEmail(email);
+      if (emailErr) { setError(emailErr); return; }
+      const passErr = validatePassword(password);
+      if (passErr) { setError(passErr); return; }
+    } else {
+      const codeErr = validateCode(code);
+      if (codeErr) { setError(codeErr); return; }
+    }
+
     setLoading(true);
     setError('');
     try {
