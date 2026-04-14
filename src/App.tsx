@@ -114,8 +114,10 @@ export default function App() {
             <InputPanel
               input={input}
               loading={status === 'loading'}
+              isLoggedIn={!!user}
               onInputChange={setInput}
               onGenerate={generate}
+              onAuthOpen={() => setAuthOpen(true)}
             />
             <div className="flex flex-col">
               {renderResult()}

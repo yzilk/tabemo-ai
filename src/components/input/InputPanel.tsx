@@ -5,8 +5,10 @@ import { DIET_STYLE_LABELS, CALORIE_LABELS } from '../../data/mockRecipe';
 interface Props {
   input: RecipeInput;
   loading: boolean;
+  isLoggedIn: boolean;
   onInputChange: (patch: Partial<RecipeInput>) => void;
   onGenerate: () => void;
+  onAuthOpen: () => void;
 }
 
 const DIET_STYLES: DietStyle[] = ['japanese', 'western', 'chinese', 'healthy', 'hearty', 'diet'];
@@ -16,7 +18,7 @@ const TERRA = '#C4622D';
 const TERRA_LIGHT = 'rgba(196,98,45,0.1)';
 const TERRA_BORDER = 'rgba(196,98,45,0.5)';
 
-export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onGenerate }) => {
+export const InputPanel: React.FC<Props> = ({ input, loading, isLoggedIn, onInputChange, onGenerate, onAuthOpen }) => {
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const toggleDietStyle = (style: DietStyle) => {
@@ -161,9 +163,26 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
         )}
       </div>
 
+      {/* ログイン訴求 */}
+      {!isLoggedIn && (
+        <div
+          className="p-4 rounded-xl text-center"
+          style={{ background: 'rgba(196,98,45,0.05)', border: '1px solid rgba(196,98,45,0.2)' }}
+        >
+          <p className="text-[12px] text-[#8C8C7A] mb-3">レシピ生成はログインが必要です</p>
+          <button
+            onClick={onAuthOpen}
+            className="px-6 py-2 rounded-xl text-white text-[13px] font-serif hover:opacity-90 transition-all"
+            style={{ background: TERRA }}
+          >
+            ログイン / アカウント作成
+          </button>
+        </div>
+      )}
+
       {/* 生成ボタン */}
       <button
-        onClick={onGenerate}
+        onClick={isLoggedIn ? onGenerate : onAuthOpen}
         disabled={loading}
         className="mt-auto py-4 rounded-xl text-white font-serif text-[17px] tracking-wider transition-all hover:opacity-90 hover:-translate-y-px active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed"
         style={{ background: TERRA }}
@@ -173,7 +192,7 @@ export const InputPanel: React.FC<Props> = ({ input, loading, onInputChange, onG
             <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             生成中…
           </span>
-        ) : '✦ レシピを生成する'}
+        ) : isLoggedIn ? '✦ レシピを生成する' : '🔒 ログインして生成する'}
       </button>
     </aside>
   );
