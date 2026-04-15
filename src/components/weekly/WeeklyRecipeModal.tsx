@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { Recipe, AdjustmentType, StepAdjustment } from '../../types';
+import type { Recipe } from '../../types';
 import { ResultPanel } from '../recipe/ResultPanel';
 import { generateRecipe } from '../../services/recipeService';
 
