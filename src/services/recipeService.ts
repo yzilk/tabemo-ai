@@ -16,18 +16,12 @@ export async function generateRecipe(input: RecipeInput): Promise<Recipe> {
     return { ...MOCK_RECIPE, id: `recipe-${Date.now()}`, createdAt: new Date() };
   }
 
-  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/recipe/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ input }),
-  });
-
-  if (res.status === 429) {
-    throw new Error('LIMIT_EXCEEDED');
+  try {
+    return await api.post<Recipe>('/recipe/generate', { input });
+  } catch (e) {
+    if (e instanceof Error && e.message.includes('API Error 429')) throw new Error('LIMIT_EXCEEDED');
+    throw e;
   }
-
-  if (!res.ok) throw new Error(`API Error ${res.status}`);
-  return res.json();
 }
 // ── Adjust（ワンクリック） ────────────────────
 export async function adjustRecipe(recipe: Recipe, type: AdjustmentType): Promise<Recipe> {
@@ -86,12 +80,5 @@ export async function weeklyGenerateRecipes(
   atePlans: { day: string; dayIndex: number; ate?: { breakfast?: string; lunch?: string; dinner?: string } }[],
   preferences: string[]
 ): Promise<{ plans: { dayIndex: number; breakfast: { id: string; name: string }; lunch: { id: string; name: string }; dinner: { id: string; name: string } }[] }> {
-  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/recipe/weekly-generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ atePlans, preferences }),
-  });
-
-  if (!res.ok) throw new Error(`API Error ${res.status}`);
-  return res.json();
+  return api.post('/recipe/weekly-generate', { atePlans, preferences });
 }
