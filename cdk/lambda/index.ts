@@ -57,14 +57,17 @@ async function checkAndIncrementUsage(userId: string): Promise<{ allowed: boolea
 }
 
 // ── Bedrock呼び出し ───────────────────────────
-async function callClaude(prompt: string): Promise<string> {
+// クロスリージョン推論プロファイル（Haiku 4.5 はオンデマンドのモデルID直接指定が不可）
+const MODEL_ID = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
+
+async function callClaude(prompt: string, maxTokens: number): Promise<string> {
   const command = new InvokeModelCommand({
-    modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
+    modelId: MODEL_ID,
     contentType: 'application/json',
     accept: 'application/json',
     body: JSON.stringify({
       anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: 2048,
+      max_tokens: maxTokens,
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -88,6 +91,54 @@ function sanitize(value: unknown, maxLength: number): string {
 function sanitizeArray(arr: unknown, maxItems: number, maxLength: number): string[] {
   if (!Array.isArray(arr)) return [];
   return arr.slice(0, maxItems).map((v) => sanitize(v, maxLength)).filter(Boolean);
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = parseInt(String(value));
+  if (isNaN(n)) return fallback;
+  return Math.min(Math.max(n, min), max);
+}
+
+// クライアント送信のrecipeをホワイトリスト方式で再構築してからプロンプトに注入する
+// （未知フィールド・過大な文字列によるプロンプトインジェクション/トークン浪費を防ぐ）
+function sanitizeRecipe(recipe: any): Record<string, unknown> {
+  if (!recipe || typeof recipe !== 'object') return {};
+  const ingredients = (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
+    .slice(0, 30)
+    .map((i: any) => ({
+      name: sanitize(i?.name, 50),
+      amount: sanitize(i?.amount, 30),
+      optional: Boolean(i?.optional),
+    }))
+    .filter((i: any) => i.name);
+  const steps = (Array.isArray(recipe.steps) ? recipe.steps : [])
+    .slice(0, 30)
+    .map((s: any, idx: number) => ({
+      number: clampInt(s?.number, 1, 99, idx + 1),
+      title: sanitize(s?.title, 100),
+      description: sanitize(s?.description, 500),
+      durationMinutes: clampInt(s?.durationMinutes, 0, 999, 0),
+    }))
+    .filter((s: any) => s.title || s.description);
+  const nutrition = recipe.nutrition && typeof recipe.nutrition === 'object'
+    ? {
+        calories: clampInt(recipe.nutrition.calories, 0, 9999, 0),
+        protein: clampInt(recipe.nutrition.protein, 0, 999, 0),
+        carbs: clampInt(recipe.nutrition.carbs, 0, 999, 0),
+        fat: clampInt(recipe.nutrition.fat, 0, 999, 0),
+      }
+    : undefined;
+  return {
+    name: sanitize(recipe.name, 100),
+    description: sanitize(recipe.description, 200),
+    servings: clampInt(recipe.servings, 1, 10, 2),
+    totalMinutes: clampInt(recipe.totalMinutes, 5, 999, 30),
+    difficulty: ['easy', 'medium', 'hard'].includes(recipe.difficulty) ? recipe.difficulty : 'medium',
+    dietStyles: sanitizeArray(recipe.dietStyles, 5, 20),
+    ingredients,
+    steps,
+    ...(nutrition ? { nutrition } : {}),
+  };
 }
 
 // ── プロンプト定義 ────────────────────────────
@@ -150,7 +201,7 @@ function buildAdjustPrompt(recipe: any, type: string): string {
 同じJSON形式で回答してください。説明文は不要です。
 
 元のレシピ：
-${JSON.stringify(recipe, null, 2)}`;
+${JSON.stringify(sanitizeRecipe(recipe), null, 2)}`;
 }
 
 function buildAdjustIngredientsPrompt(recipe: any): string {
@@ -160,7 +211,7 @@ function buildAdjustIngredientsPrompt(recipe: any): string {
 同じJSON形式で回答してください。説明文は不要です。
 
 変更後のレシピ：
-${JSON.stringify(recipe, null, 2)}`;
+${JSON.stringify(sanitizeRecipe(recipe), null, 2)}`;
 }
 
 function buildAdjustStepPrompt(step: any, type: string): string {
@@ -215,33 +266,27 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const body = event.body ? JSON.parse(event.body) : {};
     const userId = getUserId(event);
 
+    // 全エンドポイントがBedrockを呼ぶため、一律で日次利用回数を消費する
+    const usage = await checkAndIncrementUsage(userId);
+    if (!usage.allowed) {
+      return response(429, {
+        error: 'LIMIT_EXCEEDED',
+        message: '本日の利用回数上限に達しました。明日またご利用ください。',
+        remaining: 0,
+      });
+    }
+
     if (path.endsWith('/generate')) {
-      const usage = await checkAndIncrementUsage(userId);
-      if (!usage.allowed) {
-        return response(429, {
-          error: 'LIMIT_EXCEEDED',
-          message: '本日の利用回数上限に達しました。明日またご利用ください。',
-          remaining: 0,
-        });
-      }
       const prompt = buildGeneratePrompt(body.input);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 8192);
       const clean = text.replace(/```json|```/g, '').trim();
       const recipe = JSON.parse(clean);
       return response(200, { ...recipe, remaining: usage.remaining });
     }
 
     if (path.endsWith('/weekly-generate')) {
-      const usage = await checkAndIncrementUsage(userId);
-      if (!usage.allowed) {
-        return response(429, {
-          error: 'LIMIT_EXCEEDED',
-          message: '本日の利用回数上限に達しました。明日またご利用ください。',
-          remaining: 0,
-        });
-      }
       const prompt = buildWeeklyGeneratePrompt(body.atePlans ?? [], body.preferences ?? []);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 8192);
       const clean = text.replace(/```json|```/g, '').trim();
       const result = JSON.parse(clean);
       return response(200, result);
@@ -249,27 +294,27 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     if (path.endsWith('/adjust')) {
       const prompt = buildAdjustPrompt(body.recipe, body.type);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 4096);
       const clean = text.replace(/```json|```/g, '').trim();
       return response(200, JSON.parse(clean));
     }
 
     if (path.endsWith('/adjust-ingredients')) {
       const prompt = buildAdjustIngredientsPrompt(body.recipe);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 4096);
       const clean = text.replace(/```json|```/g, '').trim();
       return response(200, JSON.parse(clean));
     }
 
     if (path.endsWith('/adjust-step')) {
       const prompt = buildAdjustStepPrompt(body.step, body.type);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 1024);
       return response(200, { content: text.trim() });
     }
 
     if (path.endsWith('/suggest-ingredients')) {
       const prompt = buildSuggestIngredientsPrompt(body.ingredientName);
-      const text = await callClaude(prompt);
+      const text = await callClaude(prompt, 1024);
       const clean = text.replace(/```json|```/g, '').trim();
       return response(200, { suggestions: JSON.parse(clean) });
     }
@@ -277,7 +322,11 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return response(404, { error: 'Not found' });
 
   } catch (e) {
+    // 内部エラーの詳細はCloudWatchログのみに残し、クライアントには返さない
     console.error(e);
-    return response(500, { error: String(e) });
+    return response(500, {
+      error: 'INTERNAL_ERROR',
+      message: 'サーバーエラーが発生しました。時間をおいて再度お試しください。',
+    });
   }
 }

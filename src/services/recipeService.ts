@@ -9,6 +9,16 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// 429（日次利用上限）を LIMIT_EXCEEDED に変換して呼び出し元でハンドリングできるようにする
+async function postWithLimitCheck<T>(path: string, body: unknown): Promise<T> {
+  try {
+    return await api.post<T>(path, body);
+  } catch (e) {
+    if (e instanceof Error && e.message.includes('API Error 429')) throw new Error('LIMIT_EXCEEDED');
+    throw e;
+  }
+}
+
 // ── Generate ─────────────────────────────────
 export async function generateRecipe(input: RecipeInput): Promise<Recipe> {
   if (USE_MOCK) {
@@ -16,12 +26,7 @@ export async function generateRecipe(input: RecipeInput): Promise<Recipe> {
     return { ...MOCK_RECIPE, id: `recipe-${Date.now()}`, createdAt: new Date() };
   }
 
-  try {
-    return await api.post<Recipe>('/recipe/generate', { input });
-  } catch (e) {
-    if (e instanceof Error && e.message.includes('API Error 429')) throw new Error('LIMIT_EXCEEDED');
-    throw e;
-  }
+  return postWithLimitCheck<Recipe>('/recipe/generate', { input });
 }
 // ── Adjust（ワンクリック） ────────────────────
 export async function adjustRecipe(recipe: Recipe, type: AdjustmentType): Promise<Recipe> {
@@ -29,7 +34,7 @@ export async function adjustRecipe(recipe: Recipe, type: AdjustmentType): Promis
     await sleep(MOCK_DELAY);
     return { ...MOCK_RECIPE, id: `recipe-${Date.now()}`, createdAt: new Date() };
   }
-  return api.post<Recipe>('/recipe/adjust', { recipe, type });
+  return postWithLimitCheck<Recipe>('/recipe/adjust', { recipe, type });
 }
 
 // ── Adjust by ingredients（食材変更） ─────────
@@ -45,7 +50,7 @@ export async function adjustRecipeByIngredients(recipe: Recipe): Promise<Recipe>
       aiComment: '食材の変更を反映してレシピを微調整しました。手順はほぼそのままで、食材に合わせた細かい調整を加えています。',
     };
   }
-  return api.post<Recipe>('/recipe/adjust-ingredients', { recipe });
+  return postWithLimitCheck<Recipe>('/recipe/adjust-ingredients', { recipe });
 }
 
 // ── Step adjust ──────────────────────────────
@@ -54,7 +59,7 @@ export async function adjustStep(step: RecipeStep, type: 'detail' | 'simple'): P
     await sleep(1000);
     return type === 'detail' ? STEP_ADJUST_MOCK.moreDetail : STEP_ADJUST_MOCK.simpler;
   }
-  const res = await api.post<{ content: string }>('/recipe/adjust-step', { step, type });
+  const res = await postWithLimitCheck<{ content: string }>('/recipe/adjust-step', { step, type });
   return res.content;
 }
 
@@ -71,7 +76,7 @@ export async function suggestIngredientAlternatives(ingredientName: string): Pro
     };
     return mockSuggestions[ingredientName] ?? ['代替食材A', '代替食材B', '代替食材C'];
   }
-  const res = await api.post<{ suggestions: string[] }>('/recipe/suggest-ingredients', { ingredientName });
+  const res = await postWithLimitCheck<{ suggestions: string[] }>('/recipe/suggest-ingredients', { ingredientName });
   return res.suggestions;
 }
 
@@ -80,5 +85,5 @@ export async function weeklyGenerateRecipes(
   atePlans: { day: string; dayIndex: number; ate?: { breakfast?: string; lunch?: string; dinner?: string } }[],
   preferences: string[]
 ): Promise<{ plans: { dayIndex: number; breakfast: { id: string; name: string }; lunch: { id: string; name: string }; dinner: { id: string; name: string } }[] }> {
-  return api.post('/recipe/weekly-generate', { atePlans, preferences });
+  return postWithLimitCheck('/recipe/weekly-generate', { atePlans, preferences });
 }

@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "auto-typecheck-on-save",
+      "description": "TypeScriptファイル保存後に型チェックを実行し、エラーをエージェントに返す",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "npx tsc --noEmit 2>&1 | head -50"
+      },
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+.env
+.env.*
+.env.local
+.env.production
+.env.staging
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cert
+id_rsa
+id_ed25519
+secrets/
+.aws/
+.ssh/
+node_modules/
+dist/
+build/
+# *.lock は原則読まないが、依存調査時のみ読む
+# *.lock
+__pycache__/
+.DS_Store
+/tmp/
+*.log
+*.log.*
+# logs/は除外しない（test-results.mdをClaudeが読む必要があるため）

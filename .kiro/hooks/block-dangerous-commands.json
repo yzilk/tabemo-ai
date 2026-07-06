@@ -1,0 +1,29 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-infra-shell-commands",
+      "description": "cdk deploy/destroy・aws CLI など本番インフラ操作を実行前にブロック（exit code 2でツール呼び出しをキャンセル）",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "bash -c 'cmd=\"${TOOL_INPUT:-}\"; if echo \"$cmd\" | grep -qE \"(cdk deploy|cdk destroy|npx cdk deploy|npx cdk destroy|aws )|(\\.aws/credentials|\\.aws/config|id_rsa|id_ed25519)|(cat|less|head|tail|bat).*(credentials|config|\\.env|\\.pem|\\.key)\"; then echo \"[BLOCKED] 機密ファイルへのアクセスまたは本番操作は禁止されています: $cmd\" >&2; exit 2; fi; exit 0'"
+      },
+      "timeout": 5,
+      "enabled": true
+    },
+    {
+      "name": "block-env-file-read",
+      "description": ".env 系ファイルの読み取りを実行前にブロック（exit code 2でツール呼び出しをキャンセル）",
+      "trigger": "PreToolUse",
+      "matcher": "read",
+      "action": {
+        "type": "command",
+        "command": "bash -c 'target=\"${TOOL_INPUT:-}\"; if echo \"$target\" | grep -qE \"(\\.env$|\\.env\\.|\\.pem$|\\.key$|\\.cert$|\\.aws/credentials|\\.aws/config|id_rsa|id_ed25519)\"; then echo \"[BLOCKED] シークレットファイルへのアクセスは禁止されています: $target\" >&2; exit 2; fi; exit 0'"
+      },
+      "timeout": 5,
+      "enabled": true
+    }
+  ]
+}

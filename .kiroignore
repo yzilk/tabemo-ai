@@ -1,0 +1,40 @@
+# =============================================================
+# .kiroignore — AIエージェントからアクセスを遮断するファイル
+# AWS Summit NYC 2026 / Kiro security best practices 準拠
+# =============================================================
+
+# --- シークレット・認証情報 ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cert
+*.crt
+*.der
+id_rsa
+id_ed25519
+credentials
+.aws/credentials
+.aws/config
+~/.aws/credentials
+~/.aws/config
+
+# --- CDK / IaC のシークレット ---
+cdk/.env
+cdk/.env.*
+!cdk/.env.example
+cdk/cdk.out/
+
+# --- ビルド成果物・依存関係 ---
+node_modules/
+dist/
+build/
+.cdk.staging/
+
+# --- ログ・一時ファイル ---
+*.log
+*.tmp
+*.cache

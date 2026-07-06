@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "new-component-scaffold",
+      "description": "新しいReactコンポーネント作成時にプロジェクト規約に沿った構造か確認・補完する",
+      "trigger": "PostFileCreate",
+      "matcher": "src/components/.*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "新しいコンポーネントファイルが作成されました。以下のプロジェクト規約に沿っているか確認し、不足があれば補完してください。規約: (1) PascalCaseの名前付き export 関数コンポーネントであること、(2) props は同ファイル内にインターフェースで定義すること、(3) Tailwind CSSでスタイリングすること、(4) src/types/index.ts の型を使う場合は import すること。問題なければ何も出力しないでください。"
+      },
+      "enabled": true
+    }
+  ]
+}

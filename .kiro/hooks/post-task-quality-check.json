@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "post-task-quality-check",
+      "description": "Specタスク完了後にlintと型チェックを自動実行し、問題があればエージェントに修正させる",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "タスクが完了しました。以下を順番に実行してください。1. 'npx tsc --noEmit' で型エラーがないか確認する。2. 'npx eslint src --max-warnings 0' でlintエラーがないか確認する。エラーがあれば自動的に修正してください。すべてパスしたら「品質チェック完了」と報告してください。"
+      },
+      "enabled": true
+    }
+  ]
+}

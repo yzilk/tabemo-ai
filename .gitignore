@@ -25,3 +25,6 @@ dist-ssr
 .env
 env.local
 cdk.out/
+
+# Claude Code作業メモ（一時ファイル）
+scratchpad/

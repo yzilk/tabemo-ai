@@ -65,10 +65,17 @@ export class CdkStack extends cdk.Stack {
       },
     });
 
+    // Haiku 4.5 はクロスリージョン推論プロファイル経由での呼び出しが必要なため、
+    // us-east-1 のプロファイルARNと、ルーティング先となる各USリージョンのモデルARNを許可する
     recipeHandler.addToRolePolicy(new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['bedrock:InvokeModel'],
-      resources: ['arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0'],
+      resources: [
+        `arn:aws:bedrock:us-east-1:${this.account}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0`,
+        'arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0',
+        'arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0',
+        'arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0',
+      ],
     }));
 
     usageTable.grantReadWriteData(recipeHandler);

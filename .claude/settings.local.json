@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(claude-api)",
+      "Bash(npm run *)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"tsc exit: $?\")",
+      "Bash(npx eslint *)",
+      "Bash(echo \"eslint exit: $?\")",
+      "Bash(node -e \"console.log\\(process.arch, process.platform\\)\")",
+      "Skill(update-config)",
+      "Bash(command -v uvx uv)",
+      "Bash(command -v uvx)",
+      "Bash(command -v uv)",
+      "Read(//home/node/**)",
+      "Read(//proc/**)",
+      "Read(//usr/local/bin/**)",
+      "Bash(curl -sI --connect-timeout 3 https://pypi.org -o /dev/null -w \"pypi.org: %{http_code}\\\\n\")",
+      "Bash(AWS_REGION=ap-northeast-1 READ_OPERATIONS_ONLY=true REQUIRE_MUTATION_CONSENT=true timeout 60 uvx awslabs.aws-api-mcp-server@latest)",
+      "Bash(AWS_REGION=ap-northeast-1 READ_OPERATIONS_ONLY=true REQUIRE_MUTATION_CONSENT=true AWS_API_MCP_WORKING_DIR=/tmp/aws-api-mcp timeout 30 uvx awslabs.aws-api-mcp-server@latest)",
+      "Bash(mkdir -p /home/node/aws-mcp-home)",
+      "Bash(HOME=/home/node/aws-mcp-home AWS_CONFIG_FILE=/home/node/.aws/config AWS_SHARED_CREDENTIALS_FILE=/home/node/.aws/credentials AWS_REGION=ap-northeast-1 READ_OPERATIONS_ONLY=true REQUIRE_MUTATION_CONSENT=true timeout 25 uvx awslabs.aws-api-mcp-server@latest)",
+      "mcp__aws-api__call_aws",
+      "Bash(python3 -c ' *)",
+      "Bash(curl -s --connect-timeout 5 -o /dev/null -w \"%{http_code}\" https://servicereference.us-east-1.amazonaws.com/)",
+      "Bash(echo \" \\(exit=$?\\)\")",
+      "Bash(awk '{print \"pid1 start ticks:\", $22}')",
+      "Bash(sudo /usr/local/bin/init-firewall.sh)",
+      "Bash(curl -s --connect-timeout 4 -o /dev/null -w \"example.com: %{http_code}\\\\n\" https://example.com)",
+      "Bash(curl -s --connect-timeout 4 -o /dev/null -w \"cloudformation: %{http_code}\\\\n\" https://cloudformation.ap-northeast-1.amazonaws.com)",
+      "Bash(curl -s --connect-timeout 4 -o /dev/null -w \"github api: %{http_code}\\\\n\" https://api.github.com/zen)",
+      "Skill(artifact-design)",
+      "Artifact"
+    ]
+  }
+}
