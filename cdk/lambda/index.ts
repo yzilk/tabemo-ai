@@ -1,13 +1,16 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, UpdateCommand, QueryCommand, PutCommand, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { randomUUID } from 'crypto';
 
 const bedrockClient = new BedrockRuntimeClient({ region: 'us-east-1' });
 const dynamoClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 const USAGE_TABLE = process.env.USAGE_TABLE_NAME!;
 const FREE_LIMIT = parseInt(process.env.FREE_LIMIT ?? '10'); // ログイン必須のため上限を緩和
+const FAVORITES_TABLE = process.env.FAVORITES_TABLE_NAME!;
+const FREE_FAVORITES_LIMIT = parseInt(process.env.FREE_FAVORITES_LIMIT ?? '7');
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN ?? 'http://localhost:5173',
@@ -99,6 +102,12 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Math.min(Math.max(n, min), max);
 }
 
+// プロンプトのJSON例（"id": "recipe-001"）をモデルがそのまま複製することがあるため、
+// レシピを返す直前に必ずサーバー側で一意なIDを採番し直す
+function withFreshId<T extends Record<string, unknown>>(recipe: T): T {
+  return { ...recipe, id: `recipe-${Date.now()}-${randomUUID().slice(0, 8)}` };
+}
+
 // クライアント送信のrecipeをホワイトリスト方式で再構築してからプロンプトに注入する
 // （未知フィールド・過大な文字列によるプロンプトインジェクション/トークン浪費を防ぐ）
 function sanitizeRecipe(recipe: any): Record<string, unknown> {
@@ -139,6 +148,124 @@ function sanitizeRecipe(recipe: any): Record<string, unknown> {
     steps,
     ...(nutrition ? { nutrition } : {}),
   };
+}
+
+// ── お気に入り保存用サニタイズ ────────────────
+// sanitizeRecipe（プロンプト注入対策の要約版）と異なり、フロントに戻す必要がある
+// id/emoji/aiComment/imageUrl/createdAt 等も保持したまま長さ・型を制限する
+function sanitizeFavoriteRecipe(recipe: any): Record<string, unknown> | null {
+  if (!recipe || typeof recipe !== 'object') return null;
+  const id = sanitize(recipe.id, 60);
+  if (!id) return null;
+
+  const ingredients = (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
+    .slice(0, 30)
+    .map((ing: any, idx: number) => ({
+      id: sanitize(ing?.id, 60) || `i${idx}`,
+      name: sanitize(ing?.name, 50),
+      amount: sanitize(ing?.amount, 30),
+      ratio: Math.min(Math.max(Number(ing?.ratio) || 0, 0), 1),
+      optional: Boolean(ing?.optional),
+      substitutes: sanitizeArray(ing?.substitutes, 5, 30),
+    }))
+    .filter((i: any) => i.name);
+
+  const steps = (Array.isArray(recipe.steps) ? recipe.steps : [])
+    .slice(0, 30)
+    .map((s: any, idx: number) => ({
+      id: sanitize(s?.id, 60) || `s${idx}`,
+      number: clampInt(s?.number, 1, 99, idx + 1),
+      title: sanitize(s?.title, 100),
+      description: sanitize(s?.description, 500),
+      durationMinutes: clampInt(s?.durationMinutes, 0, 999, 0),
+      ...(sanitize(s?.tips, 200) ? { tips: sanitize(s?.tips, 200) } : {}),
+    }))
+    .filter((s: any) => s.title || s.description);
+
+  const nutrition = recipe.nutrition && typeof recipe.nutrition === 'object'
+    ? {
+        calories: clampInt(recipe.nutrition.calories, 0, 9999, 0),
+        protein: clampInt(recipe.nutrition.protein, 0, 999, 0),
+        carbs: clampInt(recipe.nutrition.carbs, 0, 999, 0),
+        fat: clampInt(recipe.nutrition.fat, 0, 999, 0),
+        calorieMax: clampInt(recipe.nutrition.calorieMax, 0, 9999, 800),
+        proteinMax: clampInt(recipe.nutrition.proteinMax, 0, 999, 50),
+        carbsMax: clampInt(recipe.nutrition.carbsMax, 0, 999, 60),
+        fatMax: clampInt(recipe.nutrition.fatMax, 0, 999, 50),
+      }
+    : undefined;
+
+  return {
+    id,
+    name: sanitize(recipe.name, 100) || '名称未設定',
+    emoji: sanitize(recipe.emoji, 8) || '🍽️',
+    description: sanitize(recipe.description, 200),
+    servings: clampInt(recipe.servings, 1, 10, 2),
+    totalMinutes: clampInt(recipe.totalMinutes, 5, 999, 30),
+    difficulty: ['easy', 'medium', 'hard'].includes(recipe.difficulty) ? recipe.difficulty : 'medium',
+    dietStyles: sanitizeArray(recipe.dietStyles, 5, 20),
+    ingredients,
+    steps,
+    ...(nutrition ? { nutrition } : {}),
+    aiComment: sanitize(recipe.aiComment, 200),
+    costLevel: [1, 2, 3].includes(recipe.costLevel) ? recipe.costLevel : 2,
+    ...(sanitize(recipe.imageUrl, 500) ? { imageUrl: sanitize(recipe.imageUrl, 500) } : {}),
+    createdAt: sanitize(recipe.createdAt, 40) || new Date().toISOString(),
+  };
+}
+
+// ── お気に入りCRUD ────────────────────────────
+async function listFavorites(userId: string): Promise<APIGatewayProxyResult> {
+  const result = await dynamoClient.send(new QueryCommand({
+    TableName: FAVORITES_TABLE,
+    KeyConditionExpression: 'pk = :pk',
+    ExpressionAttributeValues: { ':pk': `user#${userId}` },
+    ScanIndexForward: false,
+  }));
+  const recipes = (result.Items ?? []).map((item) => item.recipe);
+  return response(200, { recipes });
+}
+
+async function saveFavorite(userId: string, recipeInput: any): Promise<APIGatewayProxyResult> {
+  const recipe = sanitizeFavoriteRecipe(recipeInput);
+  if (!recipe) {
+    return response(400, { error: 'INVALID_RECIPE', message: 'レシピの形式が不正です。' });
+  }
+  const pk = `user#${userId}`;
+  const sk = `recipe#${recipe.id}`;
+
+  // 新規保存の場合のみ件数上限をチェック（既存の更新は上限対象外）
+  const existing = await dynamoClient.send(new GetCommand({ TableName: FAVORITES_TABLE, Key: { pk, sk } }));
+  if (!existing.Item) {
+    const countResult = await dynamoClient.send(new QueryCommand({
+      TableName: FAVORITES_TABLE,
+      KeyConditionExpression: 'pk = :pk',
+      ExpressionAttributeValues: { ':pk': pk },
+      Select: 'COUNT',
+    }));
+    if ((countResult.Count ?? 0) >= FREE_FAVORITES_LIMIT) {
+      return response(403, {
+        error: 'FAVORITES_LIMIT_EXCEEDED',
+        message: `お気に入りは${FREE_FAVORITES_LIMIT}件まで保存できます。`,
+      });
+    }
+  }
+
+  await dynamoClient.send(new PutCommand({
+    TableName: FAVORITES_TABLE,
+    Item: { pk, sk, recipe, savedAt: new Date().toISOString() },
+  }));
+  return response(200, { recipe });
+}
+
+async function deleteFavorite(userId: string, recipeId: string): Promise<APIGatewayProxyResult> {
+  const safeId = sanitize(recipeId, 60);
+  if (!safeId) return response(400, { error: 'INVALID_ID' });
+  await dynamoClient.send(new DeleteCommand({
+    TableName: FAVORITES_TABLE,
+    Key: { pk: `user#${userId}`, sk: `recipe#${safeId}` },
+  }));
+  return response(200, { ok: true });
 }
 
 // ── プロンプト定義 ────────────────────────────
@@ -263,8 +390,20 @@ dayIndexは0〜6（0=今日、1=明日…6=6日後）の7日分を必ず生成�
 export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
     const path = event.path;
+    const method = event.httpMethod;
     const body = event.body ? JSON.parse(event.body) : {};
     const userId = getUserId(event);
+
+    // ── お気に入り（Bedrockを呼ばないため利用回数は消費しない） ──
+    if (path.endsWith('/favorites') && method === 'GET') {
+      return await listFavorites(userId);
+    }
+    if (path.endsWith('/favorites') && method === 'POST') {
+      return await saveFavorite(userId, body.recipe);
+    }
+    if (method === 'DELETE' && event.pathParameters?.recipeId) {
+      return await deleteFavorite(userId, event.pathParameters.recipeId);
+    }
 
     // 全エンドポイントがBedrockを呼ぶため、一律で日次利用回数を消費する
     const usage = await checkAndIncrementUsage(userId);
@@ -280,7 +419,7 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
       const prompt = buildGeneratePrompt(body.input);
       const text = await callClaude(prompt, 8192);
       const clean = text.replace(/```json|```/g, '').trim();
-      const recipe = JSON.parse(clean);
+      const recipe = withFreshId(JSON.parse(clean));
       return response(200, { ...recipe, remaining: usage.remaining });
     }
 
@@ -296,14 +435,14 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
       const prompt = buildAdjustPrompt(body.recipe, body.type);
       const text = await callClaude(prompt, 4096);
       const clean = text.replace(/```json|```/g, '').trim();
-      return response(200, JSON.parse(clean));
+      return response(200, withFreshId(JSON.parse(clean)));
     }
 
     if (path.endsWith('/adjust-ingredients')) {
       const prompt = buildAdjustIngredientsPrompt(body.recipe);
       const text = await callClaude(prompt, 4096);
       const clean = text.replace(/```json|```/g, '').trim();
-      return response(200, JSON.parse(clean));
+      return response(200, withFreshId(JSON.parse(clean)));
     }
 
     if (path.endsWith('/adjust-step')) {

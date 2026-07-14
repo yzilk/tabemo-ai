@@ -1,6 +1,10 @@
 import { useReducer, useCallback, useEffect } from 'react';
 import type { RecipeState, RecipeInput, AdjustmentType, Recipe  } from '../types';
 import { generateRecipe, adjustRecipe, adjustStep, suggestIngredientAlternatives, adjustRecipeByIngredients } from '../services/recipeService';
+import { listFavorites, saveFavorite, deleteFavorite } from '../services/favoritesService';
+
+// PremiumModal の無料プラン表示（7件）と一致させる。実際の上限判定はサーバー側で行う
+const FREE_FAVORITES_LIMIT = 7;
 
 const DEFAULT_INPUT: RecipeInput = {
   query: '',
@@ -49,6 +53,7 @@ type Action =
   | { type: 'INGREDIENT_EDITED_RESET' }
   | { type: 'SAVE_RECIPE' }
   | { type: 'UNSAVE_RECIPE'; recipeId: string }
+  | { type: 'LOAD_FAVORITES'; payload: Recipe[] }
   | { type: 'RESET' }
   | { type: 'LOAD_RECIPE'; payload: Recipe };
 
@@ -147,6 +152,9 @@ function reducer(state: RecipeState, action: Action): RecipeState {
         savedRecipes: state.savedRecipes.filter((r) => r.id !== action.recipeId),
       };
 
+    case 'LOAD_FAVORITES':
+      return { ...state, savedRecipes: action.payload };
+
     case 'RESET':
       return { ...initialState };
 
@@ -158,17 +166,29 @@ function reducer(state: RecipeState, action: Action): RecipeState {
   }
 }
 
-export function useRecipe() {
+export function useRecipe(isLoggedIn: boolean) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  // savedRecipesが変わるたびにlocalStorageに保存
+  // 未ログイン時のみlocalStorageに保存（ログイン時はサーバーが正）
   useEffect(() => {
+    if (isLoggedIn) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedRecipes));
     } catch (e) {
       console.error('localStorage save error:', e);
     }
-  }, [state.savedRecipes]);
+  }, [state.savedRecipes, isLoggedIn]);
+
+  // ログイン状態が変わるたびにお気に入りを読み直す（ログイン→サーバー、ログアウト→localStorage）
+  useEffect(() => {
+    if (isLoggedIn) {
+      listFavorites()
+        .then((recipes) => dispatch({ type: 'LOAD_FAVORITES', payload: recipes }))
+        .catch((e) => console.error('お気に入りの取得に失敗しました:', e));
+    } else {
+      dispatch({ type: 'LOAD_FAVORITES', payload: loadSavedRecipes() });
+    }
+  }, [isLoggedIn]);
 
   const setInput = useCallback((payload: Partial<RecipeInput>) => {
     dispatch({ type: 'SET_INPUT', payload });
@@ -245,8 +265,36 @@ export function useRecipe() {
     }
   }, [state.ingredientSuggestions]);
 
-  const saveRecipe = useCallback(() => dispatch({ type: 'SAVE_RECIPE' }), []);
-  const unsaveRecipe = useCallback((recipeId: string) => dispatch({ type: 'UNSAVE_RECIPE', recipeId }), []);
+  const saveRecipe = useCallback(async () => {
+    if (!state.recipe) return;
+    if (isLoggedIn) {
+      try {
+        await saveFavorite(state.recipe);
+      } catch (e) {
+        if (e instanceof Error && e.message === 'FAVORITES_LIMIT_EXCEEDED') {
+          window.alert(`お気に入りは${FREE_FAVORITES_LIMIT}件までです。プレミアムプランで無制限に保存できます。`);
+        } else {
+          console.error(e);
+          window.alert('お気に入りの保存に失敗しました。時間をおいて再度お試しください。');
+        }
+        return;
+      }
+    }
+    dispatch({ type: 'SAVE_RECIPE' });
+  }, [state.recipe, isLoggedIn]);
+
+  const unsaveRecipe = useCallback(async (recipeId: string) => {
+    if (isLoggedIn) {
+      try {
+        await deleteFavorite(recipeId);
+      } catch (e) {
+        console.error(e);
+        return;
+      }
+    }
+    dispatch({ type: 'UNSAVE_RECIPE', recipeId });
+  }, [isLoggedIn]);
+
   const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
   const loadRecipe = useCallback((recipe: Recipe) => {
     dispatch({ type: 'LOAD_RECIPE', payload: recipe });

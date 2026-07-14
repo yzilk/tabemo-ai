@@ -25,6 +25,7 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown): Pro
 }
 
 export const api = {
-  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
-  get:  <T>(path: string)                => request<T>('GET', path),
+  post:   <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  get:    <T>(path: string)                => request<T>('GET', path),
+  delete: <T>(path: string)                => request<T>('DELETE', path),
 };

@@ -30,7 +30,12 @@
       "Bash(curl -s --connect-timeout 4 -o /dev/null -w \"cloudformation: %{http_code}\\\\n\" https://cloudformation.ap-northeast-1.amazonaws.com)",
       "Bash(curl -s --connect-timeout 4 -o /dev/null -w \"github api: %{http_code}\\\\n\" https://api.github.com/zen)",
       "Skill(artifact-design)",
-      "Artifact"
+      "Artifact",
+      "Bash(xargs -I{} echo {})",
+      "Bash(npx cdk *)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }

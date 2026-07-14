@@ -50,6 +50,15 @@ export class CdkStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
+    // お気に入りレシピ（pk: user#{userId}, sk: recipe#{recipeId}）
+    const favoritesTable = new dynamodb.Table(this, 'FavoritesTable', {
+      tableName: 'tabemo-favorites',
+      partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+    });
+
     // ── Lambda ────────────────────────────────
     const recipeHandler = new NodejsFunction(this, 'RecipeHandler', {
       runtime: lambda.Runtime.NODEJS_20_X,
@@ -60,6 +69,8 @@ export class CdkStack extends cdk.Stack {
       environment: {
         USAGE_TABLE_NAME: usageTable.tableName,
         FREE_LIMIT: '3',
+        FAVORITES_TABLE_NAME: favoritesTable.tableName,
+        FREE_FAVORITES_LIMIT: '7',
         USER_POOL_ID: userPool.userPoolId,
         ALLOWED_ORIGIN: allowedOrigin,
       },
@@ -79,6 +90,7 @@ export class CdkStack extends cdk.Stack {
     }));
 
     usageTable.grantReadWriteData(recipeHandler);
+    favoritesTable.grantReadWriteData(recipeHandler);
 
     // ── API Gateway ───────────────────────────
     const api = new apigateway.RestApi(this, 'TabemoApi', {
@@ -113,6 +125,11 @@ export class CdkStack extends cdk.Stack {
     recipe.addResource('adjust-step').addMethod('POST', integration, authOptions);
     recipe.addResource('suggest-ingredients').addMethod('POST', integration, authOptions);
     recipe.addResource('weekly-generate').addMethod('POST', integration, authOptions);
+
+    const favorites = api.root.addResource('favorites');
+    favorites.addMethod('GET', integration, authOptions);
+    favorites.addMethod('POST', integration, authOptions);
+    favorites.addResource('{recipeId}').addMethod('DELETE', integration, authOptions);
 
     // ── Outputs ───────────────────────────────
     new cdk.CfnOutput(this, 'ApiUrl', {

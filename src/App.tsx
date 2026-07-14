@@ -26,7 +26,7 @@ export default function App() {
     state, setInput, generate, adjust, adjustByIngredients, adjustStepAction,
     deleteIngredient, replaceIngredient, suggestAlternatives,
     saveRecipe, unsaveRecipe, loadRecipe,
-  } = useRecipe();
+  } = useRecipe(!!user);
 
   const { input, recipe, status, error, stepAdjustments, savedRecipes, ingredientSuggestions, ingredientEdited } = state;
   const savedIds = savedRecipes.map((r) => r.id);
