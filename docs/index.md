@@ -4,7 +4,7 @@
 - architecture.md — システム全体の構成
 
 ## Infrastructure
-<!-- インフラ関連ドキュメント -->
+- ai-cicd.md — AI-CICD構成（実装〜AI間レビュー〜自動マージ）
 
 ## API
 <!-- API仕様 -->

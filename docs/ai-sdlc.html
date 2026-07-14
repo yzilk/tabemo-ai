@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-SDLC with Claude Code — AgentCLI 研究会</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#fff;--text:#0d0018;--mid:#5522aa;--light:#9966cc;--border:#e0ccff;
+      --purple:#cc44ff;--pink:#ff33aa;--lime:#88ff33;--mint:#33ffcc;--yellow:#ffee22;
+      --claude:#ff5500;--codex:#00cc66;--kiro:#4422ee;--anti:#dd11cc;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
+    body{background:var(--bg);color:var(--text);font-family:'Comic Neue','Comic Sans MS',cursive;font-size:15px;line-height:1.75;}
+    a{color:var(--purple);text-decoration:none;}a:hover{text-decoration:underline;}
+    code{background:#f5eeff;color:#660088;padding:1px 6px;font-family:'Courier New',monospace;font-size:12px;border:1px solid var(--border);}
+    pre{background:#0d0018;color:#e0ccff;font-family:'Courier New',monospace;font-size:11px;line-height:1.65;padding:16px;overflow-x:auto;margin:12px 0;}
+    nav{background:white;position:sticky;top:0;z-index:100;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,var(--claude),var(--codex),var(--kiro),var(--anti)) 1;box-shadow:0 2px 16px rgba(100,34,238,.1);padding:10px 20px;}
+    .nav-inner{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .nav-logo{font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.7;color:var(--mid);margin-right:8px;text-decoration:none;}
+    .nbtn{padding:5px 11px;font-family:'Comic Neue',cursive;font-weight:700;font-size:12px;border:2px solid var(--purple);color:var(--purple);background:white;cursor:pointer;transition:all .1s;box-shadow:2px 2px 0 rgba(204,68,255,.35);text-decoration:none;display:inline-block;}
+    .nbtn:hover{background:var(--purple);color:white;box-shadow:2px 2px 0 #880099;text-decoration:none;}
+    .nbtn.active{background:var(--purple);color:white;border-color:var(--purple);box-shadow:2px 2px 0 #880099;}
+    .section-nav{background:white;border-bottom:2px solid var(--border);padding:5px 20px;}
+    .section-nav .nav-inner{gap:4px;}
+    .snav{font-family:'Comic Neue',cursive;font-weight:700;font-size:11px;color:var(--mid);text-decoration:none;padding:3px 8px;transition:color .1s;border-bottom:2px solid transparent;}
+    .snav:hover{color:var(--purple);border-bottom-color:var(--purple);text-decoration:none;}
+    .wrap{max-width:960px;margin:0 auto;padding:0 20px 80px;}
+    .retro-hr{border:none;height:4px;background:repeating-linear-gradient(90deg,var(--purple) 0,var(--purple) 8px,var(--pink) 8px,var(--pink) 16px,var(--mint) 16px,var(--mint) 24px,var(--lime) 24px,var(--lime) 32px);margin:28px 0;}
+    #hero{padding:40px 0 12px;text-align:center;}
+    .hero-badge{display:inline-block;background:linear-gradient(135deg,var(--purple),var(--pink));color:white;font-family:'Press Start 2P',monospace;font-size:8px;padding:6px 16px;margin-bottom:14px;box-shadow:3px 3px 0 #440066;}
+    .hero-h1{font-family:'Press Start 2P',monospace;font-size:clamp(1rem,3vw,1.5rem);line-height:1.9;background:linear-gradient(135deg,var(--purple),var(--pink),var(--mint));background-size:300%;animation:gs 5s ease infinite;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px;}
+    @keyframes gs{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+    .hero-sub{font-size:15px;font-weight:700;color:var(--mid);margin-bottom:20px;}
+    .hero-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+    .htag{font-family:'Press Start 2P',monospace;font-size:7px;padding:4px 10px;border:2px solid var(--border);color:var(--light);background:#faf5ff;}
+    .sec{background:white;border:2px solid var(--border);margin-bottom:28px;overflow:hidden;}
+    .sec-hd{padding:11px 20px;color:white;font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:.04em;display:flex;align-items:center;gap:12px;}
+    .sec-hd.purple{background:linear-gradient(90deg,var(--purple),var(--pink));}
+    .sec-hd.blue  {background:linear-gradient(90deg,#2244cc,var(--purple));}
+    .sec-hd.green {background:linear-gradient(90deg,#008833,var(--mint));}
+    .sec-hd.orange{background:linear-gradient(90deg,#cc5500,var(--yellow));}
+    .sec-hd.teal  {background:linear-gradient(90deg,#006677,var(--mint));}
+    .sec-hd.red   {background:linear-gradient(90deg,#cc0033,var(--pink));}
+    .sec-hd.dark  {background:linear-gradient(90deg,#1a0033,var(--purple));}
+    .sec-hd.indigo{background:linear-gradient(90deg,#330099,var(--purple));}
+    .phase-num{font-size:11px;opacity:.8;}
+    .sec-bd{padding:22px 22px;}
+    .concept-lead{background:#faf5ff;border-left:4px solid var(--purple);padding:14px 18px;margin-bottom:20px;font-size:15px;color:var(--text);line-height:1.8;}
+    .concept-lead strong{color:var(--purple);}
+    .tip-box{background:#fff8f0;border:2px solid var(--yellow);padding:14px 18px;margin:16px 0;font-size:14px;}
+    .tip-box::before{content:"💡 ";font-weight:700;}
+    .warn-box{background:#fff0f5;border:2px solid var(--pink);padding:14px 18px;margin:16px 0;font-size:14px;}
+    .warn-box::before{content:"⚠️ ";font-weight:700;}
+    .step-list{counter-reset:step;list-style:none;margin:16px 0;}
+    .step-list li{counter-increment:step;display:flex;gap:14px;margin-bottom:16px;align-items:flex-start;}
+    .step-list li::before{content:counter(step);font-family:'Press Start 2P',monospace;font-size:8px;background:var(--purple);color:white;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+    .cmd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:16px 0;}
+    .cmd-card{border:2px solid var(--border);padding:14px;background:#faf5ff;}
+    .cmd-card-label{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--purple);margin-bottom:8px;display:block;}
+    .cmd-card p{font-size:13px;color:var(--mid);margin-top:6px;}
+    .pattern-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}
+    .pattern-table th{background:var(--purple);color:white;padding:8px 12px;text-align:left;font-family:'Press Start 2P',monospace;font-size:7px;}
+    .pattern-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+    .pattern-table tr:last-child td{border-bottom:none;}
+    .pattern-table code{font-size:11px;}
+    .phase-overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:20px 0 0;}
+    .phase-card{border:2px solid var(--border);padding:12px;text-align:center;background:#faf5ff;}
+    .phase-card a{text-decoration:none;color:inherit;}
+    .phase-card:hover{border-color:var(--purple);background:#f0e8ff;}
+    .phase-emoji{font-size:22px;display:block;margin-bottom:4px;}
+    .phase-name{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--purple);display:block;line-height:1.6;}
+    h3{font-size:15px;font-weight:700;margin:20px 0 10px;color:var(--text);}
+    h3::before{content:"▸ ";color:var(--purple);}
+    ul{margin:10px 0 10px 20px;}li{margin-bottom:6px;}
+    .src-link{font-size:12px;color:var(--light);display:inline-flex;align-items:center;gap:4px;margin-top:12px;}
+    .src-link::before{content:"📄";}
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="index.html">AgentCLI<br>研究会</a>
+    <a class="nbtn" href="index.html#updates">ニュース</a>
+    <a class="nbtn" href="compare.html">比較表</a>
+    <a class="nbtn" href="changelog-2025.html">歴史</a>
+    <a class="nbtn" href="harness-guide.html">ハーネス設計</a>
+    <a class="nbtn active" href="ai-sdlc.html">AI-SDLC</a>
+    <a class="nbtn" href="quiz.html">診断</a>
+    <a class="nbtn" href="skills.html">Skills</a>
+  </div>
+</nav>
+<div class="section-nav">
+  <div class="nav-inner">
+    <a class="snav" href="#plan">計画</a>
+    <a class="snav" href="#design">設計</a>
+    <a class="snav" href="#impl">実装</a>
+    <a class="snav" href="#test">テスト</a>
+    <a class="snav" href="#review">レビュー</a>
+    <a class="snav" href="#deploy">デプロイ</a>
+    <a class="snav" href="#antipatterns">失敗パターン</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Hero -->
+  <section id="hero">
+    <div class="hero-badge">AI-SDLC</div>
+    <h1 class="hero-h1">Claude Code と<br>ソフトウェア開発の全フェーズ</h1>
+    <p class="hero-sub">計画から運用まで、各フェーズで Claude Code をどう使うかの考え方と判断軸</p>
+    <div class="hero-tags">
+      <span class="htag">個人開発者向け</span>
+      <span class="htag">Claude Code</span>
+      <span class="htag">公式ドキュメントベース</span>
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <div class="concept-lead">
+    <strong>AI-SDLC とは</strong>、ソフトウェア開発ライフサイクル（SDLC）の各フェーズに AI を組み込んで開発を進める考え方です。Claude Code はコードを書くだけのツールではなく、計画・設計・実装・テスト・レビュー・デプロイという開発の全工程で使える <strong>エージェント型コーディング環境</strong> です。このページでは各フェーズで「何を考えてどう使うか」の判断軸を整理します。
+  </div>
+
+  <div class="tip-box">
+    <strong>2026年7月時点の更新情報</strong>: このページは <a href="https://code.claude.com/docs/en/best-practices" target="_blank">公式 Best practices</a> / <a href="https://code.claude.com/docs/en/common-workflows" target="_blank">Common workflows</a> / <a href="https://code.claude.com/docs/en/whats-new" target="_blank">What's new</a> を基に内容を再検証済み。主な変更点: ① デフォルトモデルは Claude Sonnet 5（Week 27, 2026-06-29〜07-03）② <strong>auto mode</strong> は Amazon Bedrock / Google Cloud Agent Platform / Microsoft Foundry でも <code>CLAUDE_CODE_ENABLE_AUTO_MODE</code> の opt-in が不要に（v2.1.207 で撤廃）③ <code>/doctor</code>（別名 <code>/checkup</code>）が肥大化した CLAUDE.md のトリミング提案までしてくれる設定診断コマンドとして追加 ④ 権限モードの既定表示名が <strong>Manual</strong> に統一。本プロジェクトは AWS Bedrock を利用しているため②が特に関係する。
+  </div>
+
+  <!-- Phase Overview Map -->
+  <div class="phase-overview">
+    <div class="phase-card"><a href="#plan"><span class="phase-emoji">📋</span><span class="phase-name">01 計画・<br>要件定義</span></a></div>
+    <div class="phase-card"><a href="#design"><span class="phase-emoji">🏗️</span><span class="phase-name">02 設計・<br>アーキテクチャ</span></a></div>
+    <div class="phase-card"><a href="#impl"><span class="phase-emoji">⚡</span><span class="phase-name">03 実装</span></a></div>
+    <div class="phase-card"><a href="#test"><span class="phase-emoji">🧪</span><span class="phase-name">04 テスト・<br>検証</span></a></div>
+    <div class="phase-card"><a href="#review"><span class="phase-emoji">🔍</span><span class="phase-name">05 コード<br>レビュー</span></a></div>
+    <div class="phase-card"><a href="#deploy"><span class="phase-emoji">🚀</span><span class="phase-name">06 デプロイ・<br>運用</span></a></div>
+  </div>
+
+  <div class="retro-hr"></div>
+
+  <!-- 01 計画・要件定義 -->
+  <section id="plan" class="sec">
+    <div class="sec-hd purple">
+      <span class="phase-num">01</span>
+      <span>計画・要件定義</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        このフェーズの目的は「<strong>何を作るかを明確にする</strong>」こと。Claude Code はチャットボットとしてではなく、<strong>インタビュアー</strong> として使うのが効果的。自分だけでは考えつかない観点を引き出してもらう。
+      </div>
+
+      <h3>Claude にインタビューしてもらう（推奨パターン）</h3>
+      <p>大きめの機能開発では、最初に Claude へ大まかなアイデアを伝え、詳細を聞き出してもらう。</p>
+      <pre>[ユーザー認証機能を追加したい] と伝えた後:
+
+I want to build [brief description].
+Interview me in detail using the AskUserQuestion tool.
+
+Ask about technical implementation, UI/UX, edge cases, concerns,
+and tradeoffs. Keep interviewing until we've covered everything,
+then write a complete spec to SPEC.md.</pre>
+      <p>インタビューが終わったら <strong>新しいセッションを開始</strong> して実装に移る。実装セッションのコンテキストが要件定義の会話で汚染されない。</p>
+
+      <h3>未知のコードベースに参加するとき</h3>
+      <p>既存プロジェクトに参加した直後は、Claude Code をシニアエンジニアへの質問相手として使う。</p>
+      <div class="cmd-cards">
+        <div class="cmd-card">
+          <span class="cmd-card-label">コードベース理解</span>
+          <pre>give me an overview of this codebase</pre>
+          <p>アーキテクチャ・パターン・データモデルを質問する</p>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-card-label">設計意図の把握</span>
+          <pre>look through ExecutionFactory's
+git history and summarize how
+its api came to be</pre>
+          <p>「なぜこうなっているか」を git 履歴から読み解く</p>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-card-label">CLAUDE.md の生成</span>
+          <pre>claude /init</pre>
+          <p>プロジェクト構造を解析して CLAUDE.md のたたき台を自動生成</p>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        SPEC.md は「何を作らないか（スコープ外）」「エンドツーエンドの動作確認方法」まで書いておくと、実装フェーズで迷わなくなる。
+      </div>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#let-claude-interview-you" target="_blank">公式: Let Claude interview you</a>
+    </div>
+  </section>
+
+  <!-- 02 設計 -->
+  <section id="design" class="sec">
+    <div class="sec-hd blue">
+      <span class="phase-num">02</span>
+      <span>設計・アーキテクチャ</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        このフェーズの目的は「<strong>どう作るかを決める</strong>」こと。Claude Code の <strong>Plan mode</strong> を使い、ファイルを編集させずに探索と計画だけをさせる。コードを書かせる前に変更範囲・影響範囲を把握するのが重要。
+      </div>
+
+      <h3>Explore → Plan → Implement の 4 ステップ（公式推奨）</h3>
+      <ol class="step-list">
+        <li><strong>Explore（探索）</strong>: Plan mode に入り、Claude にファイルを読ませて現状を把握させる。ファイルは一切編集されない。<br><code>claude --permission-mode plan</code> または セッション中に <code>Shift+Tab</code></li>
+        <li><strong>Plan（計画）</strong>: 実装プランを作らせる。<code>Ctrl+G</code> でプランをテキストエディタで直接編集できる。<br><em>「What files need to change? Create a plan.」</em></li>
+        <li><strong>Implement（実装）</strong>: Plan mode を解除してコーディングさせる。プランに沿って進んでいるか確認しながら進める。</li>
+        <li><strong>Commit</strong>: 実装が終わったら commit と PR を作らせる。</li>
+      </ol>
+
+      <div class="tip-box">
+        タスクのスコープが小さい（1文で差分を説明できる）場合は Plan mode をスキップして直接実装して OK。Plan mode はスコープが不明確・複数ファイルにまたがる変更・慣れていないコードの変更時に特に効果的。
+      </div>
+
+      <h3>CLAUDE.md にアーキテクチャ判断を記録する</h3>
+      <p>プロジェクト固有の設計判断（使用ライブラリ・パターン・禁止事項）は <code>CLAUDE.md</code> に書いておく。毎セッションで Claude が読み込むため、「毎回同じことを説明する」手間がなくなる。</p>
+      <pre># CLAUDE.md の例
+# Code style
+- Use ES modules (import/export), not CommonJS (require)
+- Prefer functional components over class components
+
+# Architecture
+- API calls go through src/api/ — never fetch() directly in components
+- State management: Zustand only (no Redux)</pre>
+
+      <h3>書くべきこと / 省くべきこと</h3>
+      <table class="pattern-table">
+        <tr><th>✅ 書く</th><th>❌ 省く</th></tr>
+        <tr><td>Claude が推測できない Bash コマンド</td><td>コードを読めば分かること</td></tr>
+        <tr><td>デフォルトと異なるコードスタイル規約</td><td>言語標準の慣習（Claude は既に知っている）</td></tr>
+        <tr><td>テスト方法・推奨テストランナー</td><td>詳細な API 仕様（ドキュメントへリンクする）</td></tr>
+        <tr><td>ブランチ命名・PR 規約などのリポジトリ流儀</td><td>頻繁に変わる情報</td></tr>
+        <tr><td>プロジェクト固有のアーキテクチャ判断</td><td>長い説明・チュートリアル</td></tr>
+        <tr><td>必須環境変数などの開発環境の癖</td><td>ファイル単位の説明</td></tr>
+        <tr><td>非自明な挙動・ハマりどころ</td><td>「綺麗なコードを書け」等の自明な心得</td></tr>
+      </table>
+
+      <div class="warn-box">
+        CLAUDE.md は長すぎると Claude が指示を無視し始める。「これがないと Claude が間違いを犯すか？」と問いかけて、NO なら削除する。<code>/doctor</code>（別名 <code>/checkup</code>）はコードから推測可能な記述を検出し、トリミングを提案してくれる。
+      </div>
+
+      <h3>置き場所と分割</h3>
+      <ul>
+        <li><code>~/.claude/CLAUDE.md</code>: 全プロジェクト共通の個人ルール</li>
+        <li><code>./CLAUDE.md</code>: プロジェクトルート。git にコミットしてチームと共有</li>
+        <li><code>./CLAUDE.local.md</code>: 個人用のプロジェクト固有メモ。<code>.gitignore</code> に追加して共有しない</li>
+        <li>モノレポでは親子ディレクトリの CLAUDE.md が自動的に読み込まれる（親は常時、子はそのディレクトリ配下のファイルを読んだ時にオンデマンドで）</li>
+        <li><code>@path/to/file</code> 構文で他ファイルを import できる（例: <code>See @README.md for project overview</code>）。頻度が低いドメイン知識は CLAUDE.md に書かず <strong>Skills</strong> に移す方が、毎セッションのコンテキストを圧迫しない</li>
+      </ul>
+
+      <h3>調査をサブエージェントに委ねる</h3>
+      <p>大きなコードベースの調査は <strong>サブエージェント</strong> に委ねる。調査の全ファイル読み込みが自分のコンテキストを消費しなくなる。</p>
+      <pre>Use a subagent to investigate how our auth system handles
+token refresh, and whether we have any existing OAuth utilities.</pre>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#explore-first-then-plan-then-code" target="_blank">公式: Explore first, then plan, then code</a>
+    </div>
+  </section>
+
+  <!-- 03 実装 -->
+  <section id="impl" class="sec">
+    <div class="sec-hd green">
+      <span class="phase-num">03</span>
+      <span>実装</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        実装フェーズのキーワードは「<strong>コンテキストの質</strong>」。Claude は読んだファイル・実行したコマンド・会話履歴すべてをコンテキストとして持つ。コンテキストが汚れると精度が落ちる。どこで何を指示するかの管理が重要。
+      </div>
+
+      <h3>プロンプトに具体的なコンテキストを与える</h3>
+      <table class="pattern-table">
+        <tr><th>戦略</th><th>曖昧な指示（Bad）</th><th>具体的な指示（Good）</th></tr>
+        <tr>
+          <td>スコープを絞る</td>
+          <td><code>"add tests for foo.py"</code></td>
+          <td><code>"write a test for foo.py covering the case where the user is logged out. avoid mocks."</code></td>
+        </tr>
+        <tr>
+          <td>既存パターンを参照</td>
+          <td><code>"add a calendar widget"</code></td>
+          <td><code>"look at HotDogWidget.php for the pattern, then implement a calendar widget following it"</code></td>
+        </tr>
+        <tr>
+          <td>症状と場所を伝える</td>
+          <td><code>"fix the login bug"</code></td>
+          <td><code>"users report login fails after session timeout. check src/auth/, write a failing test, then fix it"</code></td>
+        </tr>
+      </table>
+
+      <h3>@ でファイルを参照する</h3>
+      <pre>Explain the logic in @src/utils/auth.js
+
+What's the structure of @src/components?</pre>
+
+      <h3>並行作業: 調整コストに応じて選ぶ</h3>
+      <p>「フィーチャーAを開発しながら、別のセッションでバグ修正」をファイルの衝突なしにできる。自分でどこまで調整するかで選択肢が変わる。</p>
+      <pre>claude --worktree feature-auth    # ターミナル1
+claude --worktree fix-payment-bug  # ターミナル2（別ブランチ・別チェックアウト）</pre>
+      <ul>
+        <li><strong>Worktree</strong>: 隔離された git チェックアウトで別々の CLI セッションを実行（上記コマンド）</li>
+        <li><strong>Desktop app</strong>: 複数のローカルセッションを GUI で可視化管理。各セッションは自動的に別 worktree</li>
+        <li><strong>Claude Code on the web</strong>: Anthropic 管理のクラウド VM で隔離実行</li>
+        <li><strong>Agent teams</strong>: 複数セッションの調整をタスク共有・メッセージングで自動化</li>
+      </ul>
+
+      <h3>権限モードで割り込みを減らす</h3>
+      <p>権限プロンプトを減らす方法は3つ: <strong>auto mode</strong>（分類器モデルがコマンドを評価し、権限昇格・不明なインフラ・悪意あるコンテンツ由来の操作だけをブロック）、<strong>許可リスト</strong>（<code>npm run lint</code> など安全と分かっているコマンドを個別許可）、<strong>サンドボックス</strong>（<code>/sandbox</code> で OS レベルのファイルシステム/ネットワーク隔離）。スコープが明確なタスクでは auto mode が有効。</p>
+      <pre>claude --permission-mode auto -p "fix all lint errors"</pre>
+      <div class="tip-box">
+        auto mode は Anthropic API に加え、Amazon Bedrock / Google Cloud Agent Platform / Microsoft Foundry でも利用可能（Claude Sonnet 5, Opus 4.7, Opus 4.8 のみ）。旧バージョンで必要だった <code>CLAUDE_CODE_ENABLE_AUTO_MODE=1</code> の opt-in は v2.1.207 以降不要になった。Bedrock 経由でモデルを呼んでいるプロジェクトでは特に恩恵が大きい。
+      </div>
+
+      <h3>スキルで繰り返しワークフローを標準化</h3>
+      <p>チームや個人で何度も使う手順は <code>.claude/skills/</code> にスキルとして定義する。</p>
+      <pre># .claude/skills/fix-issue/SKILL.md
+---
+name: fix-issue
+description: Fix a GitHub issue end-to-end
+disable-model-invocation: true
+---
+1. Use `gh issue view` to get details
+2. Search relevant files
+3. Implement fix with tests
+4. Create a PR</pre>
+
+      <h3>コンテキスト管理の判断基準</h3>
+      <ul>
+        <li>関係ないタスクに切り替えるときは <code>/clear</code> でリセット</li>
+        <li>同じ修正を 2 回以上やり直したら <code>/clear</code> して新しいプロンプトで再スタート</li>
+        <li><code>/rewind</code>（または ESC × 2）で前のチェックポイントに戻れる</li>
+        <li>脇道の質問は <code>/btw</code> で聞く（回答がコンテキストに残らない）</li>
+      </ul>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#provide-specific-context-in-your-prompts" target="_blank">公式: Provide specific context in your prompts</a>
+    </div>
+  </section>
+
+  <!-- 04 テスト -->
+  <section id="test" class="sec">
+    <div class="sec-hd orange">
+      <span class="phase-num">04</span>
+      <span>テスト・検証</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        テストフェーズの核心は「<strong>Claude が自分で検証できる環境を作る</strong>」こと。検証手段がないと、Claude は「見た目が正しそう」な状態で止まる。パス/フェイルを返せるものを渡せば、Claude は自律的にループを回す。
+      </div>
+
+      <h3>検証手段を渡す（最重要）</h3>
+      <table class="pattern-table">
+        <tr><th>検証の種類</th><th>プロンプト例</th></tr>
+        <tr>
+          <td>テストスイート</td>
+          <td><code>"write tests for the auth module, run them, and fix any failures"</code></td>
+        </tr>
+        <tr>
+          <td>ビルド終了コード</td>
+          <td><code>"the build fails with [error]. fix it and verify the build succeeds. fix the root cause, don't suppress the error"</code></td>
+        </tr>
+        <tr>
+          <td>UI のスクリーンショット比較</td>
+          <td><code>"[デザイン画像を貼る] implement this design. take a screenshot and compare it to the original. fix differences."</code></td>
+        </tr>
+        <tr>
+          <td>スクリプトで fixture と diff</td>
+          <td>出力を fixture と比較するスクリプトを渡す</td>
+        </tr>
+      </table>
+
+      <h3>検証をどこで実施するか選ぶ（4段階・下ほど自律度が高い）</h3>
+      <ul>
+        <li><strong>プロンプト内</strong>: 1 回のメッセージでテスト実行 + 修正を依頼する（最もシンプル。今日からどのタスクでも使える）</li>
+        <li><strong>/goal 条件</strong>: 完了条件を設定し、別の evaluator がターンごとに再チェック。条件が満たされるまで Claude が繰り返す</li>
+        <li><strong>Stop hook（決定的ゲート）</strong>: ターン終了時に検証スクリプトを実行し、失敗ならターン終了をブロックして Claude に継続させる。<strong>連続8回ブロックされると Claude Code 側が上書きしてターンを終了する</strong>（無限ループ防止のフェイルセーフ）</li>
+        <li><strong>サブエージェント／dynamic workflow による二次検証</strong>: 実装した本体とは別のフレッシュなコンテキストが結果に反論を試みる（バイアスなし）</li>
+      </ul>
+      <div class="tip-box">
+        セットアップの手間と「見ていない間も回り続ける」度合いはトレードオフ。プロンプト内検証はどんなタスクでも今すぐ使えるが、/goal や Stop hook は無人実行を最後までやり切らせたい時に効く。
+      </div>
+
+      <h3>テストファーストパターン</h3>
+      <p>実装前にテストを書かせ、別のセッションで実装させる手法も有効。</p>
+      <pre># セッション A: テストを書く
+"find functions in NotificationsService.swift
+that are not covered by tests, then add tests
+for edge cases"
+
+# セッション B: テストを通す実装を書く
+（新しいセッションで @テストファイルを渡す）</pre>
+
+      <div class="tip-box">
+        Claude に「成功した」と言わせるのではなく、<strong>テスト出力・コマンド結果・スクリーンショット</strong>を提示させる。エビデンスを確認する方が、もう一度実行し直すより速い。
+      </div>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#give-claude-a-way-to-verify-its-work" target="_blank">公式: Give Claude a way to verify its work</a>
+    </div>
+  </section>
+
+  <!-- 05 コードレビュー -->
+  <section id="review" class="sec">
+    <div class="sec-hd teal">
+      <span class="phase-num">05</span>
+      <span>コードレビュー</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        コードレビューで重要な原則は「<strong>実装したエージェントにレビューさせない</strong>」こと。実装時のコンテキストを持つセッションは、自分が書いたコードに有利な判断をしがち。<strong>新鮮なコンテキスト</strong>でレビューする仕組みが精度を上げる。
+      </div>
+
+      <h3>Writer / Reviewer パターン（公式推奨）</h3>
+      <p>2つのセッションで役割を分担する。</p>
+      <table class="pattern-table">
+        <tr><th>セッション A（Writer）</th><th>セッション B（Reviewer）</th></tr>
+        <tr>
+          <td><code>"Implement a rate limiter for our API endpoints"</code></td>
+          <td>（実装後）</td>
+        </tr>
+        <tr>
+          <td>—</td>
+          <td><code>"Review @src/middleware/rateLimiter.ts. Look for edge cases, race conditions, and consistency with existing patterns."</code></td>
+        </tr>
+        <tr>
+          <td><code>"Here's the review: [Session B output]. Address these issues."</code></td>
+          <td>—</td>
+        </tr>
+      </table>
+
+      <h3>/code-review スキル（組み込み・正確さチェックの既定手段）</h3>
+      <p>Claude Code 組み込みの <code>/code-review</code> コマンドは、現在の diff に対してサブエージェントが独立してバグチェックを行い、結果をセッションに返す。公式ガイドでも「正確さのチェックにはまずこれを使う」と明示されている。PLAN.md 等の要件と突き合わせたい場合はレビュー用プロンプトを自分で書く。</p>
+      <pre>/code-review          # 現在の diff をレビュー
+/code-review ultra    # マルチエージェントクラウドレビュー（深い）</pre>
+      <p>実装セッションはサブエージェントからの指摘を直接受け取れるため、指摘の修正 → 再レビューまで1つのセッション内でループできる。長時間の自律実行では <strong>Agent teams</strong>（複数セッションを共有タスク・メッセージングで自動調整する仕組み）でこのループを継続させ、記録された指摘を後からスポットチェックする運用も可能。</p>
+
+      <h3>CI での自動レビュー</h3>
+      <p>PR が開かれたときに自動でコードレビューするには GitHub Actions 統合を使う。</p>
+      <pre>git diff main --name-only | claude -p \
+  "review these changed files for security issues"</pre>
+
+      <h3>レビューの指示精度を上げる</h3>
+      <p>レビュアーに「ギャップを探せ」と指示すると問題がなくても何か報告する。<strong>正確さや要件に影響するものだけ</strong>を報告させる。</p>
+      <pre>Use a subagent to review the rate limiter diff against PLAN.md.
+Check that every requirement is implemented, listed edge cases
+have tests, and nothing outside scope changed.
+Report gaps that affect correctness, not style preferences.</pre>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#add-an-adversarial-review-step" target="_blank">公式: Add an adversarial review step</a>
+    </div>
+  </section>
+
+  <!-- 06 デプロイ・運用 -->
+  <section id="deploy" class="sec">
+    <div class="sec-hd red">
+      <span class="phase-num">06</span>
+      <span>デプロイ・運用</span>
+    </div>
+    <div class="sec-bd">
+      <div class="concept-lead">
+        デプロイ・運用フェーズでは Claude Code を <strong>自動化・監視・定期タスク</strong> のパイプラインに組み込む。<code>claude -p</code> は Unix コマンドとして他のツールと連携できる。
+      </div>
+
+      <h3>PR 作成・コミット</h3>
+      <pre>claude "commit my changes with a descriptive message"
+claude "create a pr"</pre>
+      <p>PR 作成後は <code>claude --from-pr &lt;number&gt;</code> でそのセッションに戻れる。</p>
+
+      <h3>CI / CD に組み込む（非インタラクティブモード）</h3>
+      <p><code>claude -p</code> で Claude をスクリプトやパイプラインに組み込める。</p>
+      <pre># ログ異常の検知
+tail -200 app.log | claude -p "Slack me if you see any anomalies"
+
+# CI での翻訳
+claude -p "translate new strings into French and raise a PR"
+
+# セキュリティチェック
+git diff main --name-only | claude -p "review for security issues"
+
+# JSON 出力（パーサー向け）
+claude -p "List all API endpoints" --output-format json</pre>
+
+      <h3>定期タスクの自動化（スケジュール実行）</h3>
+      <table class="pattern-table">
+        <tr><th>方法</th><th>実行場所</th><th>向いている用途</th></tr>
+        <tr>
+          <td>Routines</td>
+          <td>Anthropic クラウド</td>
+          <td>PC がオフでも動かしたいタスク。スケジュールだけでなく API 呼び出しや GitHub イベントでもトリガー可能。<code>claude.ai/code/routines</code> で設定</td>
+        </tr>
+        <tr>
+          <td>Desktop scheduled tasks</td>
+          <td>自分のマシン（デスクトップアプリ）</td>
+          <td>ローカルファイルや未コミット変更へのアクセスが必要なタスク</td>
+        </tr>
+        <tr>
+          <td>GitHub Actions</td>
+          <td>CI パイプライン</td>
+          <td>PR オープンなどリポジトリイベントに連動、または workflow 設定と同じ場所に置きたい cron タスク</td>
+        </tr>
+        <tr>
+          <td>/loop</td>
+          <td>現在の CLI セッション</td>
+          <td>セッションが開いている間の短期ポーリング。新しい会話を始めると停止するが、<code>--resume</code>/<code>--continue</code> で未失効のものは復元可能。間隔省略で自己ペース調整（dynamic pacing）も可</td>
+        </tr>
+      </table>
+
+      <h3>スケジュールタスクのプロンプトの書き方</h3>
+      <div class="tip-box">
+        自律実行するタスクは、「成功とは何か」「結果をどこに出すか」を明示する。確認質問ができないため。<br>
+        例: <em>「Review open PRs labeled `needs-review`, leave inline comments, and post a summary in #eng-reviews Slack channel.」</em>
+      </div>
+
+      <h3>どこからでも作業できる</h3>
+      <ul>
+        <li><strong>Remote Control</strong>: スマホから Mac/Windows 上のセッションを操作・承認</li>
+        <li><strong>Web / iOS app</strong>: ブラウザやスマホで長時間タスクを開始し、ターミナルで <code>claude --teleport</code> して引き継ぐ</li>
+        <li><strong>Claude Code on the web</strong>: Anthropic 管理のクラウド VM 上で隔離されたセッションを実行。ローカル環境が汚れない</li>
+        <li><strong>Agent teams</strong>: 複数セッションをタスク共有・メッセージング・チームリードで自動調整。長時間の並行作業を人手なしで回す</li>
+        <li><strong>Slack</strong>: <code>@Claude</code> にバグレポートをメンションすると PR が返ってくる</li>
+      </ul>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/common-workflows#run-claude-on-a-schedule" target="_blank">公式: Run Claude on a schedule</a>
+    </div>
+  </section>
+
+  <!-- 失敗パターン -->
+  <section id="antipatterns" class="sec">
+    <div class="sec-hd dark">
+      <span class="phase-num">⚠️</span>
+      <span>よくある失敗パターンと対策</span>
+    </div>
+    <div class="sec-bd">
+      <p style="margin-bottom:16px;">公式ドキュメントが明示的にまとめている「避けるべきパターン」。</p>
+      <table class="pattern-table">
+        <tr><th>パターン名</th><th>何が起きるか</th><th>対策</th></tr>
+        <tr>
+          <td><strong>キッチンシンクセッション</strong></td>
+          <td>1つのタスクをしながら関係ない質問を混ぜる → コンテキストが無関係な情報で汚染される</td>
+          <td>関係ないタスクへの切り替えは <code>/clear</code> でリセット</td>
+        </tr>
+        <tr>
+          <td><strong>繰り返し修正ループ</strong></td>
+          <td>同じ間違いを 2 回以上修正 → コンテキストが失敗した試みで汚染</td>
+          <td>2 回失敗したら <code>/clear</code> → 学んだことを含めたより具体的なプロンプトで再スタート</td>
+        </tr>
+        <tr>
+          <td><strong>肥大化した CLAUDE.md</strong></td>
+          <td>CLAUDE.md が長すぎて重要な指示が無視される</td>
+          <td>「これがないと Claude が間違えるか？」→ NO なら削除。フック化できるものはフックに移す</td>
+        </tr>
+        <tr>
+          <td><strong>信頼して検証しないギャップ</strong></td>
+          <td>もっともらしい実装がエッジケースを処理していない</td>
+          <td>常に検証手段（テスト・スクリプト・スクリーンショット）を渡す</td>
+        </tr>
+        <tr>
+          <td><strong>無限探索</strong></td>
+          <td>「調査して」とだけ指示して数百ファイルを読まれる → メインのコンテキストが枯渇</td>
+          <td>調査は範囲を絞るか、サブエージェントに委ねる</td>
+        </tr>
+      </table>
+
+      <a class="src-link" href="https://code.claude.com/docs/en/best-practices#avoid-common-failure-patterns" target="_blank">公式: Avoid common failure patterns</a>
+    </div>
+  </section>
+
+  <div class="retro-hr"></div>
+
+  <!-- まとめ -->
+  <section class="sec">
+    <div class="sec-hd indigo">
+      <span>各フェーズの判断基準まとめ</span>
+    </div>
+    <div class="sec-bd">
+      <table class="pattern-table">
+        <tr><th>フェーズ</th><th>Claude Code の使い方</th><th>核心の判断基準</th></tr>
+        <tr><td>計画・要件定義</td><td>インタビュアー / 質問相手</td><td>SPEC.md ができるまでコードを書かせない</td></tr>
+        <tr><td>設計</td><td>Plan mode で探索・プラン生成</td><td>差分を 1 文で説明できないなら Plan mode を使う</td></tr>
+        <tr><td>実装</td><td>具体的なコンテキストを与えて実装</td><td>コンテキストが汚れたら /clear、2 回失敗したら再スタート</td></tr>
+        <tr><td>テスト</td><td>検証手段を渡して自律ループ</td><td>「言葉で成功を報告」ではなくエビデンスを出させる</td></tr>
+        <tr><td>レビュー</td><td>別セッション・サブエージェントでレビュー</td><td>実装したエージェントにレビューさせない</td></tr>
+        <tr><td>デプロイ・運用</td><td>非インタラクティブ・スケジュール実行</td><td>自律タスクは「成功とは何か」「結果をどこへ」を明示</td></tr>
+      </table>
+    </div>
+  </section>
+
+</div><!-- /wrap -->
+
+<script>
+document.querySelectorAll('.ac-hd').forEach(hd => {
+  hd.addEventListener('click', () => hd.closest('.ac').classList.toggle('open'));
+});
+</script>
+</body>
+</html>

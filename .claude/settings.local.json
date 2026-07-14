@@ -35,7 +35,23 @@
       "Bash(npx cdk *)",
       "Bash(echo \"EXIT:$?\")",
       "Bash(git add *)",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "WebSearch",
+      "Write(//workspace/**)",
+      "Edit(//workspace/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | { read -r f; case \"$f\" in *.ts|*.tsx|*.js|*.jsx) npx eslint \"$f\" ;; esac; } 2>&1 || true"
+          }
+        ]
+      }
     ]
   }
 }
