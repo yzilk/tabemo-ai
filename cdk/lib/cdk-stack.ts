@@ -89,6 +89,19 @@ export class CdkStack extends cdk.Stack {
       ],
     }));
 
+    // Claude Haiku 4.5 はAWS Marketplace経由で提供されるモデルのため、
+    // 呼び出し時にMarketplaceの購読状態を確認する権限が別途必要
+    // （security-reviewerの指摘によりSubscribeは付与しない: 購読自体はアカウントレベルの
+    //   一度きりの操作であり、任意の有料Marketplace商品を購読できてしまう過剰な権限のため。
+    //   ViewSubscriptions（読み取りのみ）は "*" 固定でも安全）
+    recipeHandler.addToRolePolicy(new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: [
+        'aws-marketplace:ViewSubscriptions',
+      ],
+      resources: ['*'], // aws-marketplaceアクションはリソースレベル権限非対応のため "*" 固定
+    }));
+
     usageTable.grantReadWriteData(recipeHandler);
     favoritesTable.grantReadWriteData(recipeHandler);
 
