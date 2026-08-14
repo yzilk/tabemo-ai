@@ -238,7 +238,7 @@ export function useRecipe(isLoggedIn: boolean) {
     try {
       const content = await adjustStep(step, adjustType);
       dispatch({ type: 'STEP_ADJUST_SUCCESS', stepId, adjustType, content });
-    } catch (e) {
+    } catch {
       dispatch({ type: 'STEP_ADJUST_CLEAR', stepId });
     }
   }, [state.recipe, state.stepAdjustments]);

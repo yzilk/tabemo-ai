@@ -74,12 +74,13 @@ export function useWeeklyPlan() {
     const result = await weeklyGenerateRecipes(pastPlans, preferences);
     const newPlans = buildFuturePlans().map((p, i) => {
       const plan = result.plans.find(r => r.dayIndex === i);
+      // APIは { id, name } のみを返す簡易形式のため、詳細はSheet表示時に別途取得する前提でRecipeとして扱う
       return {
         ...p,
         isGenerated: true,
-        breakfast: plan?.breakfast ? { ...plan.breakfast } as any : undefined,
-        lunch: plan?.lunch ? { ...plan.lunch } as any : undefined,
-        dinner: plan?.dinner ? { ...plan.dinner } as any : undefined,
+        breakfast: plan?.breakfast ? { ...plan.breakfast } as unknown as Recipe : undefined,
+        lunch: plan?.lunch ? { ...plan.lunch } as unknown as Recipe : undefined,
+        dinner: plan?.dinner ? { ...plan.dinner } as unknown as Recipe : undefined,
       };
     });
     setFuturePlans(newPlans);

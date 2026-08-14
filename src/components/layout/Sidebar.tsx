@@ -64,7 +64,7 @@ export const Sidebar: React.FC<Props> = ({ isOpen, savedRecipes, onClose, onSele
                 >
                   <div className="text-[14px] font-serif text-[#1A1A1A] mb-0.5">{recipe.name}</div>
                   <div className="text-[11px] text-[#8C8C7A]">
-                    ⏱ {recipe.totalMinutes}分　🔥 {recipe.nutrition.calories}kcal
+                    ⏱ {recipe.totalMinutes}分 🔥 {recipe.nutrition.calories}kcal
                   </div>
                 </button>
                 <button

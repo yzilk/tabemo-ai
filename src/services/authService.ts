@@ -1,6 +1,7 @@
 import {
   CognitoUserPool,
   CognitoUser,
+  CognitoUserSession,
   AuthenticationDetails,
   CognitoUserAttribute,
 } from 'amazon-cognito-identity-js';
@@ -62,8 +63,8 @@ export function getCurrentToken(): Promise<string | null> {
   return new Promise((resolve) => {
     const user = userPool.getCurrentUser();
     if (!user) { resolve(null); return; }
-    user.getSession((err: any, session: any) => {
-      if (err || !session.isValid()) { resolve(null); return; }
+    user.getSession((err: Error | null, session: CognitoUserSession | null) => {
+      if (err || !session || !session.isValid()) { resolve(null); return; }
       resolve(session.getIdToken().getJwtToken());
     });
   });
@@ -74,8 +75,8 @@ export function getCurrentUser(): Promise<{ email: string; token: string } | nul
   return new Promise((resolve) => {
     const user = userPool.getCurrentUser();
     if (!user) { resolve(null); return; }
-    user.getSession((err: any, session: any) => {
-      if (err || !session.isValid()) { resolve(null); return; }
+    user.getSession((err: Error | null, session: CognitoUserSession | null) => {
+      if (err || !session || !session.isValid()) { resolve(null); return; }
       user.getUserAttributes((err2, attrs) => {
         if (err2) { resolve(null); return; }
         const email = attrs?.find((a) => a.getName() === 'email')?.getValue() ?? '';

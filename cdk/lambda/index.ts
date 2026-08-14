@@ -80,12 +80,16 @@ async function callClaude(prompt: string, maxTokens: number): Promise<string> {
   return body.content[0].text;
 }
 
+// クライアント送信の生JSONはいかなる形式でも受け付け、sanitize系関数で検証する
+type RawInput = Record<string, unknown>;
+
 // ── 入力サニタイズ ────────────────────────────
 // 制御文字・プロンプト区切りに使われやすい記号を除去し、長さを制限する
 function sanitize(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
   return value
-    .replace(/[\x00-\x1F\x7F]/g, '') // 制御文字除去
+    // eslint-disable-next-line no-control-regex -- 制御文字を意図的に除去するための正規表現
+    .replace(/[\x00-\x1F\x7F]/g, '')
     .replace(/[`<>]/g, '')            // プロンプト構造を壊しやすい文字を除去
     .trim()
     .slice(0, maxLength);
@@ -110,39 +114,45 @@ function withFreshId<T extends Record<string, unknown>>(recipe: T): T {
 
 // クライアント送信のrecipeをホワイトリスト方式で再構築してからプロンプトに注入する
 // （未知フィールド・過大な文字列によるプロンプトインジェクション/トークン浪費を防ぐ）
-function sanitizeRecipe(recipe: any): Record<string, unknown> {
+function sanitizeRecipe(recipe: RawInput): Record<string, unknown> {
   if (!recipe || typeof recipe !== 'object') return {};
   const ingredients = (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
     .slice(0, 30)
-    .map((i: any) => ({
+    .map((i) => ({
       name: sanitize(i?.name, 50),
       amount: sanitize(i?.amount, 30),
       optional: Boolean(i?.optional),
     }))
-    .filter((i: any) => i.name);
+    .filter((i) => i.name);
   const steps = (Array.isArray(recipe.steps) ? recipe.steps : [])
     .slice(0, 30)
-    .map((s: any, idx: number) => ({
+    .map((s, idx: number) => ({
       number: clampInt(s?.number, 1, 99, idx + 1),
       title: sanitize(s?.title, 100),
       description: sanitize(s?.description, 500),
       durationMinutes: clampInt(s?.durationMinutes, 0, 999, 0),
     }))
-    .filter((s: any) => s.title || s.description);
-  const nutrition = recipe.nutrition && typeof recipe.nutrition === 'object'
+    .filter((s) => s.title || s.description);
+  const nutritionSrc = recipe.nutrition && typeof recipe.nutrition === 'object'
+    ? recipe.nutrition as Record<string, unknown>
+    : undefined;
+  const nutrition = nutritionSrc
     ? {
-        calories: clampInt(recipe.nutrition.calories, 0, 9999, 0),
-        protein: clampInt(recipe.nutrition.protein, 0, 999, 0),
-        carbs: clampInt(recipe.nutrition.carbs, 0, 999, 0),
-        fat: clampInt(recipe.nutrition.fat, 0, 999, 0),
+        calories: clampInt(nutritionSrc.calories, 0, 9999, 0),
+        protein: clampInt(nutritionSrc.protein, 0, 999, 0),
+        carbs: clampInt(nutritionSrc.carbs, 0, 999, 0),
+        fat: clampInt(nutritionSrc.fat, 0, 999, 0),
       }
     : undefined;
+  const difficulty = typeof recipe.difficulty === 'string' && ['easy', 'medium', 'hard'].includes(recipe.difficulty)
+    ? recipe.difficulty
+    : 'medium';
   return {
     name: sanitize(recipe.name, 100),
     description: sanitize(recipe.description, 200),
     servings: clampInt(recipe.servings, 1, 10, 2),
     totalMinutes: clampInt(recipe.totalMinutes, 5, 999, 30),
-    difficulty: ['easy', 'medium', 'hard'].includes(recipe.difficulty) ? recipe.difficulty : 'medium',
+    difficulty,
     dietStyles: sanitizeArray(recipe.dietStyles, 5, 20),
     ingredients,
     steps,
@@ -153,14 +163,14 @@ function sanitizeRecipe(recipe: any): Record<string, unknown> {
 // ── お気に入り保存用サニタイズ ────────────────
 // sanitizeRecipe（プロンプト注入対策の要約版）と異なり、フロントに戻す必要がある
 // id/emoji/aiComment/imageUrl/createdAt 等も保持したまま長さ・型を制限する
-function sanitizeFavoriteRecipe(recipe: any): Record<string, unknown> | null {
+function sanitizeFavoriteRecipe(recipe: RawInput): Record<string, unknown> | null {
   if (!recipe || typeof recipe !== 'object') return null;
   const id = sanitize(recipe.id, 60);
   if (!id) return null;
 
   const ingredients = (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
     .slice(0, 30)
-    .map((ing: any, idx: number) => ({
+    .map((ing, idx: number) => ({
       id: sanitize(ing?.id, 60) || `i${idx}`,
       name: sanitize(ing?.name, 50),
       amount: sanitize(ing?.amount, 30),
@@ -168,11 +178,11 @@ function sanitizeFavoriteRecipe(recipe: any): Record<string, unknown> | null {
       optional: Boolean(ing?.optional),
       substitutes: sanitizeArray(ing?.substitutes, 5, 30),
     }))
-    .filter((i: any) => i.name);
+    .filter((i) => i.name);
 
   const steps = (Array.isArray(recipe.steps) ? recipe.steps : [])
     .slice(0, 30)
-    .map((s: any, idx: number) => ({
+    .map((s, idx: number) => ({
       id: sanitize(s?.id, 60) || `s${idx}`,
       number: clampInt(s?.number, 1, 99, idx + 1),
       title: sanitize(s?.title, 100),
@@ -180,20 +190,30 @@ function sanitizeFavoriteRecipe(recipe: any): Record<string, unknown> | null {
       durationMinutes: clampInt(s?.durationMinutes, 0, 999, 0),
       ...(sanitize(s?.tips, 200) ? { tips: sanitize(s?.tips, 200) } : {}),
     }))
-    .filter((s: any) => s.title || s.description);
+    .filter((s) => s.title || s.description);
 
-  const nutrition = recipe.nutrition && typeof recipe.nutrition === 'object'
+  const nutritionSrc = recipe.nutrition && typeof recipe.nutrition === 'object'
+    ? recipe.nutrition as Record<string, unknown>
+    : undefined;
+  const nutrition = nutritionSrc
     ? {
-        calories: clampInt(recipe.nutrition.calories, 0, 9999, 0),
-        protein: clampInt(recipe.nutrition.protein, 0, 999, 0),
-        carbs: clampInt(recipe.nutrition.carbs, 0, 999, 0),
-        fat: clampInt(recipe.nutrition.fat, 0, 999, 0),
-        calorieMax: clampInt(recipe.nutrition.calorieMax, 0, 9999, 800),
-        proteinMax: clampInt(recipe.nutrition.proteinMax, 0, 999, 50),
-        carbsMax: clampInt(recipe.nutrition.carbsMax, 0, 999, 60),
-        fatMax: clampInt(recipe.nutrition.fatMax, 0, 999, 50),
+        calories: clampInt(nutritionSrc.calories, 0, 9999, 0),
+        protein: clampInt(nutritionSrc.protein, 0, 999, 0),
+        carbs: clampInt(nutritionSrc.carbs, 0, 999, 0),
+        fat: clampInt(nutritionSrc.fat, 0, 999, 0),
+        calorieMax: clampInt(nutritionSrc.calorieMax, 0, 9999, 800),
+        proteinMax: clampInt(nutritionSrc.proteinMax, 0, 999, 50),
+        carbsMax: clampInt(nutritionSrc.carbsMax, 0, 999, 60),
+        fatMax: clampInt(nutritionSrc.fatMax, 0, 999, 50),
       }
     : undefined;
+
+  const difficulty = typeof recipe.difficulty === 'string' && ['easy', 'medium', 'hard'].includes(recipe.difficulty)
+    ? recipe.difficulty
+    : 'medium';
+  const costLevel = typeof recipe.costLevel === 'number' && [1, 2, 3].includes(recipe.costLevel)
+    ? recipe.costLevel
+    : 2;
 
   return {
     id,
@@ -202,13 +222,13 @@ function sanitizeFavoriteRecipe(recipe: any): Record<string, unknown> | null {
     description: sanitize(recipe.description, 200),
     servings: clampInt(recipe.servings, 1, 10, 2),
     totalMinutes: clampInt(recipe.totalMinutes, 5, 999, 30),
-    difficulty: ['easy', 'medium', 'hard'].includes(recipe.difficulty) ? recipe.difficulty : 'medium',
+    difficulty,
     dietStyles: sanitizeArray(recipe.dietStyles, 5, 20),
     ingredients,
     steps,
     ...(nutrition ? { nutrition } : {}),
     aiComment: sanitize(recipe.aiComment, 200),
-    costLevel: [1, 2, 3].includes(recipe.costLevel) ? recipe.costLevel : 2,
+    costLevel,
     ...(sanitize(recipe.imageUrl, 500) ? { imageUrl: sanitize(recipe.imageUrl, 500) } : {}),
     createdAt: sanitize(recipe.createdAt, 40) || new Date().toISOString(),
   };
@@ -226,7 +246,7 @@ async function listFavorites(userId: string): Promise<APIGatewayProxyResult> {
   return response(200, { recipes });
 }
 
-async function saveFavorite(userId: string, recipeInput: any): Promise<APIGatewayProxyResult> {
+async function saveFavorite(userId: string, recipeInput: RawInput): Promise<APIGatewayProxyResult> {
   const recipe = sanitizeFavoriteRecipe(recipeInput);
   if (!recipe) {
     return response(400, { error: 'INVALID_RECIPE', message: 'レシピの形式が不正です。' });
@@ -269,11 +289,11 @@ async function deleteFavorite(userId: string, recipeId: string): Promise<APIGate
 }
 
 // ── プロンプト定義 ────────────────────────────
-function buildGeneratePrompt(input: any): string {
+function buildGeneratePrompt(input: RawInput): string {
   const query    = sanitize(input.query, 100) || 'おまかせ';
   const styles   = sanitizeArray(input.dietStyles, 5, 20).join('、') || 'なし';
-  const servings = Math.min(Math.max(parseInt(input.servings) || 1, 1), 10);
-  const minutes  = Math.min(Math.max(parseInt(input.maxMinutes) || 30, 5), 180);
+  const servings = Math.min(Math.max(parseInt(String(input.servings)) || 1, 1), 10);
+  const minutes  = Math.min(Math.max(parseInt(String(input.maxMinutes)) || 30, 5), 180);
   const calorie  = sanitize(input.calorieRange, 20) || 'under600';
   const excludes = sanitizeArray(input.excludeIngredients, 10, 20).join('、') || 'なし';
 
@@ -316,7 +336,7 @@ function buildGeneratePrompt(input: any): string {
 }`;
 }
 
-function buildAdjustPrompt(recipe: any, type: string): string {
+function buildAdjustPrompt(recipe: RawInput, type: string): string {
   const typeMap: Record<string, string> = {
     simpler: 'もっと簡単に',
     healthier: 'もっとヘルシーに',
@@ -331,7 +351,7 @@ function buildAdjustPrompt(recipe: any, type: string): string {
 ${JSON.stringify(sanitizeRecipe(recipe), null, 2)}`;
 }
 
-function buildAdjustIngredientsPrompt(recipe: any): string {
+function buildAdjustIngredientsPrompt(recipe: RawInput): string {
   return `以下のレシピの食材リストが変更されました。
 手順と栄養情報を最小限の変更で更新してください。
 レシピの全体的なコンセプトは維持してください。
@@ -341,7 +361,7 @@ function buildAdjustIngredientsPrompt(recipe: any): string {
 ${JSON.stringify(sanitizeRecipe(recipe), null, 2)}`;
 }
 
-function buildAdjustStepPrompt(step: any, type: string): string {
+function buildAdjustStepPrompt(step: RawInput, type: string): string {
   const description = sanitize(step.description, 500);
   if (type === 'detail') {
     return `以下の料理手順をより詳しく説明してください。初心者でもわかるように具体的に。200文字以内で。\n\n手順：${description}`;
@@ -355,7 +375,12 @@ function buildSuggestIngredientsPrompt(ingredientName: string): string {
 }
 
 
-function buildWeeklyGeneratePrompt(atePlans: any[], preferences: string[]): string {
+interface AtePlanInput {
+  day?: unknown;
+  ate?: Record<string, unknown>;
+}
+
+function buildWeeklyGeneratePrompt(atePlans: AtePlanInput[], preferences: string[]): string {
   const safePreferences = sanitizeArray(preferences, 5, 30);
   const ateText = atePlans
     .slice(0, 7)

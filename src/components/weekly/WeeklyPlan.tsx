@@ -31,12 +31,19 @@ const MealCell: React.FC<MealCellProps> = ({
   const recipe = plan[mealKey];
   const ateValue = plan.ate?.[mealKey] ?? '';
 
+  // generated/recipe/flipDelayが変わったらレンダー中に即座にflippedをリセットする
+  // （Reactが推奨する派生state更新パターン。タイマーのスケジューリングのみeffectに残す）
+  const [prevDeps, setPrevDeps] = useState({ generated, recipe, flipDelay });
+  if (prevDeps.generated !== generated || prevDeps.recipe !== recipe || prevDeps.flipDelay !== flipDelay) {
+    setPrevDeps({ generated, recipe, flipDelay });
+    setFlipped(false);
+  }
+
   useEffect(() => {
     if (generated && recipe) {
       const timer = setTimeout(() => setFlipped(true), flipDelay);
       return () => clearTimeout(timer);
     }
-    setFlipped(false);
   }, [generated, recipe, flipDelay]);
 
   return (

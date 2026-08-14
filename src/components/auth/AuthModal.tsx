@@ -68,8 +68,8 @@ export const AuthModal: React.FC<Props> = ({ onClose, onSignIn, onSignUp, onConf
         await onSignIn(email, password);
         onClose();
       }
-    } catch (e: any) {
-      setError(e.message ?? 'エラーが発生しました');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'エラーが発生しました');
     } finally {
       setLoading(false);
     }

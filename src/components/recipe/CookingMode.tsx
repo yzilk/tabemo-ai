@@ -9,14 +9,17 @@ interface Props {
 
 // ── Timer Hook ──────────────────────────────
 function useTimer(initialSeconds: number) {
+  const [prevInitialSeconds, setPrevInitialSeconds] = useState(initialSeconds);
   const [seconds, setSeconds] = useState(initialSeconds);
   const [running, setRunning] = useState(false);
   const ref = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => {
+  // レンダー中にpropの変化を検知してstateをリセットする（Reactが推奨する派生state更新パターン）
+  if (initialSeconds !== prevInitialSeconds) {
+    setPrevInitialSeconds(initialSeconds);
     setSeconds(initialSeconds);
     setRunning(false);
-  }, [initialSeconds]);
+  }
 
   useEffect(() => {
     if (running) {
@@ -259,7 +262,7 @@ export const CookingMode: React.FC<Props> = ({ steps, recipeName, onClose }) => 
       {/* Tap zones hint (初回のみ) */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
         <div className="text-white/20 text-[10px] font-mono tracking-widest text-center">
-          上タップ：前へ　下タップ：次へ　←スワイプ：終了
+          上タップ：前へ 下タップ：次へ ←スワイプ：終了
         </div>
       </div>
     </div>
