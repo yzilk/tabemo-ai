@@ -20,7 +20,7 @@
   "dependencies": {
     "@aws-cdk/aws-apigateway": "^1.203.0",
     "@aws-cdk/aws-lambda": "^1.203.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.1000.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1116.0",
     "@aws-sdk/client-dynamodb": "^3.1001.0",
     "@aws-sdk/client-secrets-manager": "^3.1000.0",
     "@aws-sdk/lib-dynamodb": "^3.1001.0",
